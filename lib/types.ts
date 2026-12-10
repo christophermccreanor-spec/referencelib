@@ -59,6 +59,8 @@ export interface EvidenceCardData {
   authors: string[];
   year: number | null;
   journal: string | null;
+  // Journal ISSNs from OpenAlex, used to confirm DOAJ listing exactly.
+  issns?: string[] | null;
   doi: string | null;
   sourceType: string;
   peerReview: PeerReviewLabel;

@@ -11,7 +11,7 @@ interface OpenAlexWork {
   type: string | null;
   authorships?: { author: { display_name: string } }[];
   primary_location?: {
-    source?: { display_name?: string; type?: string };
+    source?: { display_name?: string; type?: string; issn_l?: string | null; issn?: string[] | null };
     is_oa?: boolean;
     landing_page_url?: string | null;
     pdf_url?: string | null;
@@ -71,6 +71,10 @@ export async function searchOpenAlex(
     per_page: String(perPage),
     filter: [
       "open_access.is_oa:true",
+      // Theses are not peer reviewed and need a different reference format.
+      // Found in the 10 December 2026 site test: university-repository
+      // theses appeared as "version of record" evidence.
+      "type:!dissertation",
       options.sinceYear ? `publication_year:>${options.sinceYear - 1}` : null,
     ]
       .filter(Boolean)
@@ -183,6 +187,7 @@ function toEvidenceCard(work: OpenAlexWork): EvidenceCardData {
     authors: (work.authorships ?? []).map((a) => a.author.display_name).slice(0, 6),
     year: work.publication_year,
     journal: work.primary_location?.source?.display_name ?? null,
+    issns: journalIssns(work),
     doi: work.doi ? work.doi.replace("https://doi.org/", "") : null,
     sourceType,
     peerReview,
@@ -209,4 +214,11 @@ function mapVersion(raw: string | null): SourceVersion {
   if (raw === "acceptedVersion") return "accepted-manuscript";
   if (raw === "submittedVersion") return "preprint";
   return "unknown";
+}
+
+// Used to confirm the journal in DOAJ by ISSN rather than by name.
+function journalIssns(work: OpenAlexWork): string[] | null {
+  const source = work.primary_location?.source;
+  const all = [source?.issn_l, ...(source?.issn ?? [])].filter((i): i is string => Boolean(i));
+  return all.length ? Array.from(new Set(all)) : null;
 }
