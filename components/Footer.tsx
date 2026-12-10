@@ -36,15 +36,10 @@ export function Footer() {
           <span aria-hidden="true">☕</span> Support this project
           <span className="sr-only"> (opens in a new tab)</span>
         </a>
-        <a
-          href="https://lovable.dev/projects/977cab57-8a71-4900-b9e8-b9a353d2ad9e"
-          target="_blank"
-          rel="noreferrer"
-          className="text-neutral-700 hover:underline"
-        >
-          More ways to support development
-          <span className="sr-only"> (opens in a new tab)</span>
-        </a>
+        {/* Removed 10 December 2026: "More ways to support development"
+            linked to the private Lovable editor for the support page, so
+            every visitor saw "You don't have access". Re-add it with the
+            support page's published URL once it is live. */}
       </div>
       <div>
         Dr Christopher Paul Andrew McCreanor ·{" "}

@@ -3,6 +3,7 @@ import { extractParagraphSearchTerms } from "@/lib/decoder/paragraph-extraction"
 import { searchOpenAlex } from "@/lib/sources/openalex";
 import { isJournalInDOAJ } from "@/lib/sources/doaj";
 import { EvidenceCardData } from "@/lib/types";
+import { effectiveSinceYear } from "@/lib/search/recency";
 
 // Evidence my paragraph: a free, rule-based tool for the real problem
 // Christopher described from his own assessing experience. Students often
@@ -15,7 +16,7 @@ import { EvidenceCardData } from "@/lib/types";
 // The read-before-copy gate that makes this a genuine research exercise
 // rather than a citation-generator shortcut lives entirely in the
 // frontend (app/page.tsx and components/EvidenceCard.tsx): Save reference
-// and Copy citation stay disabled per card until the student has clicked
+// and Copy reference stay disabled per card until the student has clicked
 // Read free on that specific card.
 
 const CONTACT_EMAIL = process.env.CROSSREF_CONTACT_EMAIL || "christophermccreanor@gmail.com";
@@ -44,18 +45,28 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const query = searchTerms.slice(0, 4).join(" ");
+    // The top three key phrases (multi-word noun phrases first, see
+    // lib/decoder/paragraph-extraction.ts), typically 5-7 words. Longer
+    // queries dilute OpenAlex relevance ranking with incidental words.
+    const query = searchTerms.slice(0, 3).join(" ");
     // Ask for more than needed, since preprints and sources with no free
     // full-text link get filtered out below, and a card the student can't
-    // open would be a dead end against the read-before-copy rule.
-    const results = await searchOpenAlex(query, { perPage: 15, contactEmail: CONTACT_EMAIL });
+    // open would be a dead end against the read-before-copy rule. Same
+    // recency floor as Find evidence (lib/search/recency.ts), which this
+    // route previously skipped, letting 2008 theses and an 1848 Lancet item
+    // through.
+    const results = await searchOpenAlex(query, {
+      perPage: 15,
+      sinceYear: effectiveSinceYear(undefined),
+      contactEmail: CONTACT_EMAIL,
+    });
 
     const filtered = results.filter((r) => !r.isPreprint && r.fullTextUrl);
 
     const upgraded: EvidenceCardData[] = await Promise.all(
       filtered.map(async (card, index) => {
         if (index >= 5 || !card.journal || card.peerReview !== "likely") return card;
-        const confirmed = await isJournalInDOAJ(card.journal).catch(() => false);
+        const confirmed = await isJournalInDOAJ({ name: card.journal, issns: card.issns }).catch(() => false);
         return confirmed ? { ...card, peerReview: "verified" as const } : card;
       })
     );

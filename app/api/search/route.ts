@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
     const upgraded: EvidenceCardData[] = await Promise.all(
       filtered.map(async (card, index) => {
         if (index >= 5 || !card.journal || card.peerReview !== "likely") return card;
-        const confirmed = await isJournalInDOAJ(card.journal).catch(() => false);
+        const confirmed = await isJournalInDOAJ({ name: card.journal, issns: card.issns }).catch(() => false);
         return confirmed ? { ...card, peerReview: "verified" as const } : card;
       })
     );

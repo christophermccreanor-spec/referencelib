@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { REFERENCING_STYLE_LABELS, ReferencingStyle, SavedReference } from "@/lib/types";
-import { renderBibliographyEntries, renderInTextCitationForItem } from "@/lib/citation/csl/client";
+import { renderBibliographyEntries, renderFullReference, renderInTextCitationForItem } from "@/lib/citation/csl/client";
 import { ProjectSummary } from "@/lib/storage/local-references";
 import { AdSlot } from "@/components/AdSlot";
 
@@ -49,10 +49,17 @@ export function SavedReferencePanel({
     // Reset so choosing the same filename again still fires onChange.
     e.target.value = "";
   }
-  async function handleCopy(ref: SavedReference) {
+  // Two explicit copies. Before 10 December 2026 a single button labelled
+  // "Copy Harvard (Cite Them Right)" copied only the in-text citation, while
+  // "Copy citation" on result cards copied the full reference: the labels
+  // meant the opposite of what students expected.
+  async function handleCopy(ref: SavedReference, kind: "reference" | "in-text") {
     try {
-      const citation = await renderInTextCitationForItem(ref.evidence, style);
-      await navigator.clipboard.writeText(citation);
+      const text =
+        kind === "reference"
+          ? await renderFullReference(ref.evidence, style)
+          : await renderInTextCitationForItem(ref.evidence, style);
+      await navigator.clipboard.writeText(text.trim());
     } catch {
       // Silently no-ops on failure: the button label doesn't change state,
       // so a failed render simply leaves the clipboard unchanged rather
@@ -186,10 +193,17 @@ export function SavedReferencePanel({
               <div className="flex gap-2">
                 <button
                   className="btn btn-ghost"
-                  onClick={() => handleCopy(ref)}
-                  aria-label={`Copy ${REFERENCING_STYLE_LABELS[style]} citation for ${ref.evidence.title}`}
+                  onClick={() => handleCopy(ref, "reference")}
+                  aria-label={`Copy the full ${REFERENCING_STYLE_LABELS[style]} reference for ${ref.evidence.title}`}
                 >
-                  Copy {REFERENCING_STYLE_LABELS[style]}
+                  Copy reference
+                </button>
+                <button
+                  className="btn btn-ghost"
+                  onClick={() => handleCopy(ref, "in-text")}
+                  aria-label={`Copy the ${REFERENCING_STYLE_LABELS[style]} in-text citation for ${ref.evidence.title}`}
+                >
+                  Copy in-text citation
                 </button>
                 <button
                   className="btn btn-ghost"

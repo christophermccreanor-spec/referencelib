@@ -66,6 +66,27 @@ test.describe("Tool tabs", () => {
   });
 });
 
+test.describe("Empty inputs", () => {
+  test.beforeEach(async ({ page }) => skipWelcomeTour(page));
+
+  // Regression for the 10 December 2026 site test: switching tabs copied the
+  // grey hint text into the box as real text, so an untouched box searched
+  // the words "Paste your own paragraph here.", and typing appended to them.
+  test("paragraph and verify tabs start empty, with their actions disabled", async ({ page }) => {
+    await page.goto("/");
+
+    await page.getByRole("button", { name: "Evidence my paragraph", exact: true }).click();
+    await expect(page.getByLabel("Your paragraph")).toHaveValue("");
+    await expect(page.getByRole("button", { name: "Find evidence for this paragraph" })).toBeDisabled();
+    await page.getByLabel("Your paragraph").fill("Psychological safety supports team learning.");
+    await expect(page.getByRole("button", { name: "Find evidence for this paragraph" })).toBeEnabled();
+
+    await page.getByRole("button", { name: "Verify a reference", exact: true }).click();
+    await expect(page.getByLabel("Reference, DOI or title")).toHaveValue("");
+    await expect(page.getByRole("button", { name: "Verify reference" })).toBeDisabled();
+  });
+});
+
 test.describe("Manual citation entry", () => {
   test.beforeEach(async ({ page }) => skipWelcomeTour(page));
 

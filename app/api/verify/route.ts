@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyByDoi, verifyByTitle } from "@/lib/sources/crossref";
 import { verifyRateLimit, clientIp, getCached, setCached } from "@/lib/upstash";
 import { VerifyResponse } from "@/lib/types";
+import { assessDoiResult, assessTitleSearch } from "@/lib/verify/compare";
 
 const CONTACT_EMAIL = process.env.CROSSREF_CONTACT_EMAIL || "christophermccreanor@gmail.com";
 
@@ -32,7 +33,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const cacheKey = `referencelib:verify:${input.toLowerCase()}`;
+  const cacheKey = `referencelib:verify:v2:${input.toLowerCase()}`;
   const cached = await getCached<VerifyResponse>(cacheKey);
   if (cached) {
     return NextResponse.json(cached);
@@ -43,13 +44,18 @@ export async function POST(req: NextRequest) {
     let payload: VerifyResponse;
     if (doiMatch) {
       const result = await verifyByDoi(doiMatch[0], CONTACT_EMAIL);
-      payload = { method: "doi", ...result };
+      payload = {
+        method: "doi",
+        ...result,
+        assessment: result.found ? assessDoiResult(input, result) : undefined,
+      };
     } else {
       // No DOI found in the pasted text: fall back to a title search. This is
       // the lower-confidence path and is presented as such in the UI, since a
       // title match is not the same certainty as a DOI match.
       const candidates = await verifyByTitle(input.slice(0, 300), CONTACT_EMAIL);
-      payload = { method: "title-search", candidates };
+      const { best, assessment } = assessTitleSearch(input, candidates);
+      payload = { method: "title-search", candidates, best, assessment };
     }
     await setCached(cacheKey, payload);
     return NextResponse.json(payload);
