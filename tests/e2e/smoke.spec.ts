@@ -212,3 +212,80 @@ test.describe("Project switcher", () => {
     await expect(page.getByLabel("Switch project")).toBeVisible();
   });
 });
+
+// AI reading tools and paywalled articles (10 December 2026). The search
+// and AI routes are faked here so the test checks the screens without
+// spending AI budget or depending on OpenAlex.
+test.describe("AI reading tools", () => {
+  test.beforeEach(async ({ page }) => skipWelcomeTour(page));
+
+  const card = (id: string, title: string, free: boolean) => ({
+    id: `https://openalex.org/${id}`,
+    title,
+    authors: ["Amy C. Edmondson"],
+    year: 2024,
+    journal: "Journal of Team Studies",
+    doi: `10.1234/${id}`,
+    sourceType: "journal",
+    peerReview: "likely",
+    openAccess: free ? "open" : "unknown",
+    version: "version-of-record",
+    fullTextUrl: free ? "https://example.org/free.pdf" : null,
+    linkCheckedAt: "2026-12-10T00:00:00Z",
+    method: null,
+    isPreprint: false,
+  });
+
+  test("shows a reading card, the tutor, and a request route for a paywalled article", async ({ page }) => {
+    await page.route("**/api/search", (route) =>
+      route.fulfill({
+        json: {
+          query: "q",
+          results: [card("W1", "Free article on team learning", true)],
+          paywalled: [card("W2", "Paywalled article on team learning", false)],
+        },
+      })
+    );
+    await page.route("**/api/insights", (route) =>
+      route.fulfill({
+        json: {
+          basis: "full-text",
+          generatedAt: "2026-12-10T00:00:00Z",
+          card: {
+            researchQuestion: "Does safety help teams learn?",
+            approach: "A survey.",
+            context: { where: "UK", who: "40 teams", sector: "Health", when: "2023" },
+            findings: ["Safety was linked to learning (PDF page 6)."],
+            strength: "Moderate sample.",
+            limitations: ["One country (PDF page 14)."],
+            currency: "Recent.",
+            whereToRead: "Method and Discussion.",
+            questionsForYou: ["Does the UK health context fit your case?", "What would it not support?", "Who disagrees?"],
+          },
+        },
+      })
+    );
+    await page.route("**/api/ask", (route) =>
+      route.fulfill({ json: { basis: "full-text", reply: "They surveyed 40 teams. Does that sample match your case?" } })
+    );
+
+    await page.goto("/");
+    await page.getByRole("button", { name: "Decode question" }).click();
+    await expect(page.getByText("Question decoded")).toBeVisible({ timeout: 15_000 });
+    await page.getByRole("button", { name: "Find free peer-reviewed evidence" }).click();
+    await expect(page.getByText("Free article on team learning")).toBeVisible({ timeout: 20_000 });
+
+    await page.getByRole("button", { name: "AI reading card" }).first().click();
+    await expect(page.getByText("Questions for you to answer")).toBeVisible();
+    await expect(page.getByText("Does the UK health context fit your case?")).toBeVisible();
+
+    await page.getByRole("button", { name: "Ask this article" }).first().click();
+    await page.getByRole("button", { name: "What are the main findings?" }).click();
+    await expect(page.getByText("Does that sample match your case?")).toBeVisible();
+
+    await expect(page.getByText("Also relevant, but no free copy found")).toBeVisible();
+    await expect(page.getByText("No free copy found", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Request a copy from the author" }).click();
+    await expect(page.getByLabel("Request message")).toHaveValue(/Dear Amy C\. Edmondson,/);
+  });
+});

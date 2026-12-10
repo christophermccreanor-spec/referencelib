@@ -3,12 +3,15 @@ import { searchOpenAlex } from "@/lib/sources/openalex";
 import { isJournalInDOAJ } from "@/lib/sources/doaj";
 import { EvidenceCardData } from "@/lib/types";
 import { effectiveSinceYear } from "@/lib/search/recency";
+import { findPaywalled } from "@/lib/search/paywalled";
 import { searchRateLimit, clientIp, getCached, setCached } from "@/lib/upstash";
 
 const CONTACT_EMAIL = process.env.CROSSREF_CONTACT_EMAIL || "christophermccreanor@gmail.com";
 
 interface SearchPayload {
   results: EvidenceCardData[];
+  // Articles with no free copy, shown below the free ones.
+  paywalled: EvidenceCardData[];
   query: string;
 }
 
@@ -44,7 +47,7 @@ export async function POST(req: NextRequest) {
   }
 
   const query = terms.slice(0, 4).join(" ");
-  const cacheKey = `referencelib:search:${query.toLowerCase()}:${sinceYear ?? "any"}`;
+  const cacheKey = `referencelib:search:v2:${query.toLowerCase()}:${sinceYear ?? "any"}`;
 
   const cached = await getCached<SearchPayload>(cacheKey);
   if (cached) {
@@ -55,11 +58,14 @@ export async function POST(req: NextRequest) {
     // Over-fetch: the relevance gate (lib/search/relevance.ts) and the
     // preprint / free-link filters below both drop results, so ask OpenAlex
     // for more than the 8 shown to keep the panel full after filtering.
-    const results = await searchOpenAlex(query, {
-      perPage: 14,
-      sinceYear,
-      contactEmail: CONTACT_EMAIL,
-    });
+    const [results, paywalled] = await Promise.all([
+      searchOpenAlex(query, {
+        perPage: 14,
+        sinceYear,
+        contactEmail: CONTACT_EMAIL,
+      }),
+      findPaywalled(query, { sinceYear, contactEmail: CONTACT_EMAIL }),
+    ]);
 
     // Preprints excluded by default, per blueprint section 6. Unknown
     // peer-review status is never presented as verified. Also requires a
@@ -84,7 +90,7 @@ export async function POST(req: NextRequest) {
       })
     );
 
-    const payload: SearchPayload = { results: upgraded, query };
+    const payload: SearchPayload = { results: upgraded, paywalled, query };
     await setCached(cacheKey, payload);
     return NextResponse.json(payload);
   } catch (error) {

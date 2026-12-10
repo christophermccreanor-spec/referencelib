@@ -1,0 +1,72 @@
+import { recordSpend, Usage } from "@/lib/ai/budget";
+
+// Minimal client for the Anthropic Messages API, using fetch so no SDK is
+// needed. Every successful call is costed and added to the monthly total.
+
+export const INSIGHTS_MODEL = process.env.AI_INSIGHTS_MODEL || "claude-haiku-5-5";
+export const ASK_MODEL = process.env.AI_ASK_MODEL || "claude-sonnet-5-5";
+
+export interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+interface ClaudeRequest {
+  model: string;
+  maxTokens: number;
+  // Instructions, sent as the first system block.
+  system: string;
+  // The article, sent as a second system block marked for prompt caching,
+  // so follow-up questions about the same article cost about a twentieth
+  // as much (cache reads are billed at a fraction of normal input).
+  article: string;
+  messages: ChatMessage[];
+  temperature?: number;
+}
+
+export class ClaudeError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
+export async function callClaude(req: ClaudeRequest): Promise<{ text: string; usage: Usage }> {
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) throw new ClaudeError("No API key", 503);
+
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-api-key": key,
+      "anthropic-version": "2023-06-01",
+    },
+    body: JSON.stringify({
+      model: req.model,
+      max_tokens: req.maxTokens,
+      temperature: req.temperature ?? 0.3,
+      system: [
+        { type: "text", text: req.system },
+        { type: "text", text: req.article, cache_control: { type: "ephemeral" } },
+      ],
+      messages: req.messages,
+    }),
+    signal: AbortSignal.timeout(50000),
+  });
+
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    console.error("[ai/claude]", res.status, detail.slice(0, 500));
+    throw new ClaudeError(`Anthropic API error ${res.status}`, res.status);
+  }
+
+  const data = (await res.json()) as { content?: { type: string; text?: string }[]; usage?: Usage };
+  const usage = data.usage ?? {};
+  await recordSpend(req.model, usage);
+  const text = (data.content ?? [])
+    .filter((b) => b.type === "text" && b.text)
+    .map((b) => b.text)
+    .join("\n")
+    .trim();
+  return { text, usage };
+}

@@ -32,6 +32,23 @@ function makeLimiter(prefix: string): Ratelimit | null {
 export const searchRateLimit = makeLimiter("search");
 export const verifyRateLimit = makeLimiter("verify");
 
+// AI reading tools (added 10 December 2026). Daily, per student (per IP),
+// so a few heavy users cannot use up the site-wide monthly AI budget
+// (lib/ai/budget.ts) for everyone else. Reading cards already generated for
+// an article are served from cache and do not count.
+function makeDailyLimiter(prefix: string, perDay: number): Ratelimit | null {
+  if (!redis) return null;
+  return new Ratelimit({
+    redis,
+    limiter: Ratelimit.slidingWindow(perDay, "1 d"),
+    analytics: false,
+    prefix: `referencelib:ratelimit:${prefix}`,
+  });
+}
+
+export const insightsDailyLimit = makeDailyLimiter("ai-insights", Number(process.env.AI_INSIGHTS_PER_DAY) || 40);
+export const askDailyLimit = makeDailyLimiter("ai-ask", Number(process.env.AI_ASK_PER_DAY) || 30);
+
 // Vercel puts the caller's IP in x-forwarded-for. Falls back to x-real-ip,
 // then a fixed string so a missing header degrades to "everyone shares one
 // bucket" rather than throwing.
@@ -56,10 +73,10 @@ export async function getCached<T>(key: string): Promise<T | null> {
   }
 }
 
-export async function setCached<T>(key: string, value: T): Promise<void> {
+export async function setCached<T>(key: string, value: T, ttlSeconds: number = CACHE_TTL_SECONDS): Promise<void> {
   if (!redis) return;
   try {
-    await redis.set(key, value, { ex: CACHE_TTL_SECONDS });
+    await redis.set(key, value, { ex: ttlSeconds });
   } catch (error) {
     console.error("[upstash] cache write failed", error);
   }

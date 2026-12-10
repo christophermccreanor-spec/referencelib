@@ -40,12 +40,29 @@ builds and deploys automatically; there is no manual deploy step.
 - Footer links to Buy Me a Coffee (buymeacoffee.com/christopheu3) and the
   Lovable funding page, plus a credit line for Dr Christopher Paul Andrew
   McCreanor with an active LinkedIn link.
+- AI reading tools under every article (added 10 December 2026), built so
+  students engage with research instead of being handed answers: an AI
+  reading card (what the study asked, how, with whom, findings, the
+  authors' own limitations, currency, and three questions for the
+  student), an "Ask this article" tutor that works through claim,
+  evidence, reasoning, context and counter-argument (Toulmin, 1958) and
+  never writes assignment text, and a "Describe or argue?" check on the
+  student's own sentence. Full text is read from the free PDF where one
+  exists, otherwise the abstract, and the tool says which. Reading cards
+  are cached per article for 90 days. A site-wide monthly spending cap
+  (`AI_MONTHLY_BUDGET_USD`, default US$25) and daily per-student limits
+  are enforced through Upstash. Code: `lib/ai/`, `lib/article/`,
+  `app/api/{article,insights,ask}`, `components/ArticleTools.tsx`.
+- More like this: OpenAlex related works under each article, no AI.
+- Paywalled articles listed below the free results, marked "No free copy
+  found", with "Request a copy from the author" (a prewritten request and a
+  link to the article page) and a Google Scholar link for students with a
+  library login.
 - A stubbed Paystack checkout route for a future paid membership tier, not
   yet activated.
 
 ## What is not built yet
 
-- The AI paragraph/claim-checking feature (a paid, AI-powered feature).
 - Any account or authentication system. Saved references are local to the
   browser; a lightweight export/import file is the planned way to move a
   reference list between devices, not yet built.
@@ -74,8 +91,12 @@ Fill in `.env.local`:
 - `PAYSTACK_SECRET_KEY` and `NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY` — from your
   Paystack dashboard. Needed only once a paid membership tier is switched
   on.
-- `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` — optional, for
-  rate-limiting once traffic grows. Not required for local development.
+- `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` — rate limiting and
+  caching. Not required for local development, but required in production
+  for the AI tools, which stay off without them because the monthly cap is
+  counted in Upstash.
+- `ANTHROPIC_API_KEY` — switches on the AI reading tools. See
+  `.env.example` for the budget, daily limit and model settings.
 
 Then run the development server:
 

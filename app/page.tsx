@@ -103,6 +103,8 @@ export default function Page() {
   const [decodeError, setDecodeError] = useState<string | null>(null);
 
   const [results, setResults] = useState<EvidenceCardData[] | null>(null);
+  // Articles with no free copy, listed below the free ones (10 December 2026).
+  const [paywalled, setPaywalled] = useState<EvidenceCardData[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   // Editable search terms: the student can see and correct what the
@@ -122,6 +124,7 @@ export default function Page() {
   const [verifyError, setVerifyError] = useState<string | null>(null);
 
   const [paragraphResults, setParagraphResults] = useState<EvidenceCardData[] | null>(null);
+  const [paragraphPaywalled, setParagraphPaywalled] = useState<EvidenceCardData[]>([]);
   const [paragraphMeetsTarget, setParagraphMeetsTarget] = useState(true);
   const [paragraphSearching, setParagraphSearching] = useState(false);
   const [paragraphError, setParagraphError] = useState<string | null>(null);
@@ -226,6 +229,7 @@ export default function Page() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Search failed.");
       setResults(data.results as EvidenceCardData[]);
+      setPaywalled(Array.isArray(data.paywalled) ? (data.paywalled as EvidenceCardData[]) : []);
     } catch (error) {
       setSearchError(error instanceof Error ? error.message : "Something went wrong.");
     } finally {
@@ -269,6 +273,7 @@ export default function Page() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Could not find evidence for this paragraph.");
       setParagraphResults(data.results as EvidenceCardData[]);
+      setParagraphPaywalled(Array.isArray(data.paywalled) ? (data.paywalled as EvidenceCardData[]) : []);
       setParagraphMeetsTarget(Boolean(data.meetsTarget));
     } catch (error) {
       setParagraphError(error instanceof Error ? error.message : "Something went wrong.");
@@ -574,6 +579,21 @@ export default function Page() {
                   onCopyCitation={() => handleCopyCitation(card)}
                 />
               ))}
+              <PaywalledList
+                cards={paragraphPaywalled}
+                render={(card) => (
+                  <EvidenceCard
+                    key={card.id}
+                    card={card}
+                    saved={savedRefs.some((r) => r.id === card.id)}
+                    locked
+                    opened={openedIds.has(card.id)}
+                    onOpen={() => handleOpenReference(card.id)}
+                    onSave={() => handleSave(card)}
+                    onCopyCitation={() => handleCopyCitation(card)}
+                  />
+                )}
+              />
             </section>
           )}
 
@@ -684,7 +704,10 @@ export default function Page() {
           {results && (
             <section className="panel">
               <h2 className="text-base font-medium">Verified evidence</h2>
-              <div className="text-xs text-neutral-500">Free full text only. Preprints excluded by default.</div>
+              <div className="text-xs text-neutral-500">
+                Free full text first. Preprints excluded by default. Each article has an AI reading card and a tutor to help
+                you use it in your argument: they guide your reading, they do not replace it.
+              </div>
               {results.length === 0 && (
                 <div className="text-sm text-neutral-500">No open-access results found. Try editing the search terms.</div>
               )}
@@ -697,6 +720,18 @@ export default function Page() {
                   onCopyCitation={() => handleCopyCitation(card)}
                 />
               ))}
+              <PaywalledList
+                cards={paywalled}
+                render={(card) => (
+                  <EvidenceCard
+                    key={card.id}
+                    card={card}
+                    saved={savedRefs.some((r) => r.id === card.id)}
+                    onSave={() => handleSave(card)}
+                    onCopyCitation={() => handleCopyCitation(card)}
+                  />
+                )}
+              />
             </section>
           )}
 
@@ -808,4 +843,29 @@ function VerifyVerdictBanner({ assessment, viaDoi }: { assessment?: VerifyAssess
         </div>
       );
   }
+}
+
+// Articles with no free copy, below the free results (added 10 December
+// 2026), for the many students with no university or library access.
+function PaywalledList({
+  cards,
+  render,
+}: {
+  cards: EvidenceCardData[];
+  render: (card: EvidenceCardData) => React.ReactNode;
+}) {
+  if (cards.length === 0) return null;
+  return (
+    <div className="grid gap-3 border-t-2 border-amber-200 pt-3">
+      <div className="grid gap-1">
+        <h3 className="text-sm font-medium">Also relevant, but no free copy found</h3>
+        <div className="text-xs text-neutral-500">
+          These articles are behind a paywall. You can still get them legally: ask the author for a copy (most
+          researchers are glad to send one), or open them through Google Scholar if you have a university or library
+          login. The AI reading tools can only use their abstracts.
+        </div>
+      </div>
+      {cards.map((card) => render(card))}
+    </div>
+  );
 }

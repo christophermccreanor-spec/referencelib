@@ -3,7 +3,7 @@ import { isRelevantResult } from "@/lib/search/relevance";
 
 const OPENALEX_BASE = "https://api.openalex.org/works";
 
-interface OpenAlexWork {
+export interface OpenAlexWork {
   id: string;
   doi: string | null;
   title: string | null;
@@ -46,6 +46,9 @@ interface OpenAlexWork {
   // the real fix for the "[Preprint]" mislabelling bug found while testing
   // the citeproc-js Harvard style: without volume/page data, that style
   // reads a fully published journal article as lacking publication data.
+  // Present on single-work lookups (lib/article/work.ts), not needed in search.
+  abstract_inverted_index?: Record<string, number[]> | null;
+  related_works?: string[];
   biblio?: {
     volume: string | null;
     issue: string | null;
@@ -63,14 +66,18 @@ interface OpenAlexWork {
 // even though it no longer earns a rate-limit tier on its own.
 export async function searchOpenAlex(
   query: string,
-  options: { perPage?: number; sinceYear?: number; contactEmail?: string } = {}
+  options: { perPage?: number; sinceYear?: number; contactEmail?: string; openAccess?: boolean } = {}
 ): Promise<EvidenceCardData[]> {
   const perPage = options.perPage ?? 8;
   const params = new URLSearchParams({
     search: query,
     per_page: String(perPage),
     filter: [
-      "open_access.is_oa:true",
+      // Free full text by default. Find evidence also runs a second, small
+      // search with openAccess: false so that important paywalled articles
+      // can be listed below the free ones, clearly marked, with a "Request a
+      // copy from the author" route (added 10 December 2026).
+      options.openAccess === false ? "open_access.is_oa:false" : "open_access.is_oa:true",
       // Theses are not peer reviewed and need a different reference format.
       // Found in the 10 December 2026 site test: university-repository
       // theses appeared as "version of record" evidence.
@@ -139,7 +146,7 @@ function isLikelyFullTextUrl(url: string | null | undefined): url is string {
 // best PDF, then any published-version PDF, then best landing page, then any
 // published-version landing page. When the work carries no vouched-for OA
 // location at all, this returns null (never a paywalled primary_location).
-function selectFullTextUrl(work: OpenAlexWork): string | null {
+export function selectFullTextUrl(work: OpenAlexWork): string | null {
   const publishedOa = (work.locations ?? []).filter(
     (loc) => loc?.is_oa && loc.version === "publishedVersion"
   );
@@ -167,7 +174,7 @@ function selectFullTextUrl(work: OpenAlexWork): string | null {
 // link: primary_location.version is still a legitimate signal of preprint
 // status even when there is no working free-text link to show, so that one
 // field alone keeps its old fallback.
-function toEvidenceCard(work: OpenAlexWork): EvidenceCardData {
+export function toEvidenceCard(work: OpenAlexWork): EvidenceCardData {
   const fullTextUrl = selectFullTextUrl(work);
   const version = mapVersion(work.best_oa_location?.version ?? work.primary_location?.version ?? null);
   const isPreprint = work.type === "preprint" || version === "preprint";
