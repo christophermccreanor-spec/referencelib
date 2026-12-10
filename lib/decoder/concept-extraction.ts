@@ -1,4 +1,5 @@
 import { QuestionComponent } from "@/lib/types";
+import { extractParagraphPhrases } from "@/lib/decoder/paragraph-extraction";
 
 const STOPWORDS = new Set([
   "the", "a", "an", "of", "and", "or", "to", "for", "in", "on", "with", "your", "you",
@@ -30,6 +31,13 @@ const STOPWORDS = new Set([
   "would", "could", "might", "through", "within", "without", "despite", "upon",
   "towards", "toward", "against", "during", "which", "who", "whom", "whose",
   "but", "so", "than",
+  // Adverbs that qualify the command verb ("critically analyse") and modals
+  // ("can support"). Found in the 10 December 2026 site test: "Critically
+  // analyse how the employee value proposition can support talent
+  // retention..." produced the concepts "critically" and "employee value
+  // proposition can support talent", dropping "retention" and "hybrid
+  // workforce" off the end of the six-word cap.
+  "critically", "can", "may",
 ]);
 
 const COMMAND_VERBS = [
@@ -83,7 +91,12 @@ export function extractComponents(question: string): QuestionComponent[] {
     .map((c) => c.trim())
     .filter((c) => c.length > 3);
 
-  const numberWordMatch = lower.match(/\b(two|three|four|five|\d+)\s+([a-z][a-z\s]{2,40})/);
+  // Hyphens are allowed inside the item ("two evidence-based interventions"):
+  // without them the match stopped at "two evidence", which then appeared to
+  // students as the "Assigned to" label on every saved reference.
+  const numberWordMatch = lower.match(
+    /\b(two|three|four|five|\d+)\s+([a-z][a-z-]*(?:\s+(?!(?:and|or|to|for|in|on|of|at|by|can|could|may|might|should|would|will|that|which|how|you|your)\b)[a-z][a-z-]*){0,3})/
+  );
   if (numberWordMatch) {
     components.push({
       label: `${numberWordMatch[1]} ${numberWordMatch[2]}`.trim(),
@@ -110,18 +123,25 @@ export function extractComponents(question: string): QuestionComponent[] {
         .filter((w) => w.length > 2 && !STOPWORDS.has(w));
       if (words.length === 0) continue;
 
-      // A safety cap for the rare segment that is still a long run-on
-      // phrase after list-splitting; genuine list items are almost always
-      // shorter than this.
-      const label = words.slice(0, 6).join(" ");
-      if (label.length < 4) continue;
+      // Segments are often a clause ("influence of organisational culture on
+      // employee wellbeing", "employee value proposition can support talent
+      // retention in a hybrid workforce"): split those into noun phrases with
+      // the paragraph chunker rather than truncating at six words, so every
+      // concept in the clause survives as its own search term.
+      const chunked = extractParagraphPhrases(segment)
+        .sort((a, b) => a.position - b.position)
+        .map((p) => p.phrase);
+      const labels = chunked.length > 0 ? chunked : [words.slice(0, 6).join(" ")];
 
-      components.push({
-        label,
-        type: "concept",
-        evidenceNeeded: "Established theory, conceptual literature and, where available, empirical studies.",
-        searchTerms: buildSearchTerms(label),
-      });
+      for (const label of labels) {
+        if (label.length < 4) continue;
+        components.push({
+          label,
+          type: "concept",
+          evidenceNeeded: "Established theory, conceptual literature and, where available, empirical studies.",
+          searchTerms: buildSearchTerms(label),
+        });
+      }
     }
   }
 

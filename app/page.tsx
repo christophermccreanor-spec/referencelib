@@ -41,36 +41,59 @@ import {
   setActiveProjectId,
 } from "@/lib/storage/local-references";
 
-const VIEW_COPY: Record<ToolView, { heading: string; help: string; placeholder: string; action: string }> = {
+// `placeholder` is shown as grey hint text only. It must never become the
+// textarea's value: before 10 December 2026 switchView() copied it into the
+// input, so "Find evidence for this paragraph" with an untouched box searched
+// the literal words "Paste your own paragraph here." (returning a 2005 essay
+// on plagiarism and an 1848 Lancet item), and a student who clicked into the
+// box and typed got their paragraph appended to that hint, which corrupted
+// the search terms. Only the question view starts with real text, its
+// worked example (`example`), which the welcome tour tells students about.
+const VIEW_COPY: Record<
+  ToolView,
+  { heading: string; help: string; label: string; placeholder: string; example?: string; action: string }
+> = {
   question: {
     heading: "What is your assignment question?",
     help: "The tool identifies the command verb, academic level and evidence needed. It does not write your answer.",
-    placeholder: "Evaluate the influence of organisational culture on employee wellbeing and recommend two evidence-based interventions.",
+    label: "Assignment question",
+    placeholder: "Paste your assignment question here.",
+    example: "Evaluate the influence of organisational culture on employee wellbeing and recommend two evidence-based interventions.",
     action: "Decode question",
   },
   paragraph: {
     heading: "Which paragraph needs evidence?",
     help: "Paste an argument you have already written. We aim to surface at least five relevant, freely readable, peer-reviewed sources. This does not judge whether your argument is well evidenced, that is still your assessor's call, and your own.",
+    label: "Your paragraph",
     placeholder: "Paste your own paragraph here.",
     action: "Find evidence for this paragraph",
   },
   verify: {
     heading: "Which reference do you want to verify?",
     help: "Paste a full reference, a DOI or a title. Best accuracy comes from a DOI.",
+    label: "Reference, DOI or title",
     placeholder: "Paste one reference, DOI or title here.",
     action: "Verify reference",
   },
   audit: {
     heading: "Check citations against your reference list",
-    help: "Paste your assignment text on the left and your reference list below it. This checks author-surname-and-year matching only, for Harvard and APA style citations, it does not read the whole document for you and two different authors sharing a surname and year will be treated as a match.",
+    help: "Paste your assignment text in the first box and your reference list in the second. This checks author-surname-and-year matching only, for Harvard and APA style citations, it does not read the whole document for you and two different authors sharing a surname and year will be treated as a match.",
+    label: "Assignment text",
     placeholder: "Paste your assignment text here, including its in-text citations.",
     action: "Run citation check",
   },
 };
 
+// The label a saved reference is filed under. Skips the "output requirement"
+// component ("two evidence-based interventions"), which describes what the
+// answer must contain rather than what the evidence is about.
+function firstConceptLabel(decoded: DecodedQuestion | null): string | null {
+  return decoded?.components.find((c) => c.type === "concept")?.label ?? null;
+}
+
 export default function Page() {
   const [view, setView] = useState<ToolView>("question");
-  const [input, setInput] = useState(VIEW_COPY.question.placeholder);
+  const [input, setInput] = useState(VIEW_COPY.question.example ?? "");
   const [qualification, setQualification] = useState<QualificationProfileId>("cipd-7");
   const [style, setStyle] = useState<ReferencingStyle>("harvard-cite-them-right");
 
@@ -138,7 +161,7 @@ export default function Page() {
 
   function switchView(next: ToolView) {
     setView(next);
-    setInput(VIEW_COPY[next].placeholder);
+    setInput(VIEW_COPY[next].example ?? "");
     setDecoded(null);
     setResults(null);
     setDecodeError(null);
@@ -268,7 +291,7 @@ export default function Page() {
   function handleSave(card: EvidenceCardData) {
     const next = addSavedReference(
       evidenceCardToCitationRecord(card),
-      decoded?.components[0]?.label ?? null
+      firstConceptLabel(decoded)
     );
     setSavedRefs(next);
     setProjects(listProjects());
@@ -290,7 +313,7 @@ export default function Page() {
   }
 
   function handleAddManualCitation(record: CitationRecord) {
-    const next = addSavedReference(record, decoded?.components[0]?.label ?? null);
+    const next = addSavedReference(record, firstConceptLabel(decoded));
     setSavedRefs(next);
     setProjects(listProjects());
     setManualEntryOpen(false);
@@ -370,9 +393,10 @@ export default function Page() {
               <div className="text-xs text-neutral-500">{copy.help}</div>
             </div>
             <label className="form-label">
-              {view === "audit" ? "Assignment text" : "Assignment question"}
+              {copy.label}
               <textarea
                 className="form-control min-h-[100px]"
+                placeholder={copy.placeholder}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
               />
@@ -435,17 +459,17 @@ export default function Page() {
             )}
             <div className="flex items-center gap-3">
               {view === "question" && (
-                <button className="btn btn-primary" onClick={handleDecode} disabled={decoding}>
+                <button className="btn btn-primary" onClick={handleDecode} disabled={decoding || !input.trim()}>
                   {decoding ? "Decoding..." : copy.action}
                 </button>
               )}
               {view === "verify" && (
-                <button className="btn btn-primary" onClick={handleVerify} disabled={verifying}>
+                <button className="btn btn-primary" onClick={handleVerify} disabled={verifying || !input.trim()}>
                   {verifying ? "Verifying..." : copy.action}
                 </button>
               )}
               {view === "paragraph" && (
-                <button className="btn btn-primary" onClick={handleParagraphEvidence} disabled={paragraphSearching}>
+                <button className="btn btn-primary" onClick={handleParagraphEvidence} disabled={paragraphSearching || !input.trim()}>
                   {paragraphSearching ? "Searching..." : copy.action}
                 </button>
               )}

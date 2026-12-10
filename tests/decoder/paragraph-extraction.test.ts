@@ -23,4 +23,29 @@ describe("extractParagraphSearchTerms", () => {
   it("returns no terms for a paragraph with no identifiable concept", () => {
     expect(extractParagraphSearchTerms("It was that.")).toEqual([]);
   });
+
+  it("regression: splits a paragraph into short noun phrases, not clause-length strings", () => {
+    // 10 December 2026 site test. The old extractor produced terms such as
+    // "line managers play key role creating" and sent about 20 words to
+    // OpenAlex as one query.
+    const terms = extractParagraphSearchTerms(
+      "Psychological safety allows employees to raise concerns without fear of blame, which supports " +
+        "learning in teams. Line managers play a key role in creating this climate, and organisations " +
+        "with supportive leadership report lower absence and higher engagement."
+    );
+    expect(terms.slice(0, 3)).toEqual(["psychological safety", "line managers", "supportive leadership"]);
+    for (const t of terms) expect(t.split(" ").length).toBeLessThanOrEqual(3);
+    expect(terms.join(" ")).not.toMatch(/\b(allows|play|creating|report)\b/);
+  });
+
+  it("does not join words across a sentence boundary", () => {
+    const terms = extractParagraphSearchTerms("Engagement matters in teams. Line managers shape it.");
+    expect(terms).not.toContain("teams line managers");
+    expect(terms).toContain("line managers");
+  });
+
+  it("ignores in-text citations", () => {
+    const terms = extractParagraphSearchTerms("Flexible working improves retention (CIPD, 2023).");
+    expect(terms.join(" ")).not.toMatch(/cipd|2023/);
+  });
 });

@@ -30,4 +30,26 @@ describe("decodeQuestion", () => {
     const result = decodeQuestion("   Explain leadership styles.   ", "undergraduate");
     expect(result.question).toBe("Explain leadership styles.");
   });
+
+  it("regression: keeps every concept in a long clause instead of truncating at six words", () => {
+    // 10 December 2026 site test: this produced "critically" and
+    // "employee value proposition can support talent" as the concepts.
+    const result = decodeQuestion(
+      "Critically analyse how the employee value proposition can support talent retention in a hybrid workforce.",
+      "cipd-7"
+    );
+    expect(result.searchTerms).toEqual(["employee value proposition", "talent retention", "hybrid workforce"]);
+  });
+
+  it("regression: the output requirement keeps hyphenated items whole", () => {
+    // Previously "two evidence", which became the "Assigned to" label on
+    // every saved reference.
+    const result = decodeQuestion(
+      "Evaluate the influence of organisational culture on employee wellbeing and recommend two evidence-based interventions.",
+      "cipd-7"
+    );
+    const requirement = result.components.find((c) => c.type === "output-requirement");
+    expect(requirement?.label).toBe("two evidence-based interventions");
+    expect(result.searchTerms.slice(0, 2)).toEqual(["organisational culture", "employee wellbeing"]);
+  });
 });
