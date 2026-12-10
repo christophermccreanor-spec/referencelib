@@ -16,7 +16,7 @@ import { effectiveSinceYear } from "@/lib/search/recency";
 // The read-before-copy gate that makes this a genuine research exercise
 // rather than a citation-generator shortcut lives entirely in the
 // frontend (app/page.tsx and components/EvidenceCard.tsx): Save reference
-// and Copy citation stay disabled per card until the student has clicked
+// and Copy reference stay disabled per card until the student has clicked
 // Read free on that specific card.
 
 const CONTACT_EMAIL = process.env.CROSSREF_CONTACT_EMAIL || "christophermccreanor@gmail.com";

@@ -58,7 +58,7 @@ export function EvidenceCard({
           {saved ? "Saved" : "Save reference"}
         </button>
         <button className="btn" onClick={onCopyCitation} disabled={mustReadFirst}>
-          Copy citation
+          Copy reference
         </button>
       </div>
       {mustReadFirst && (
