@@ -29,6 +29,7 @@ export async function verifyByDoi(
     journal: message["container-title"]?.[0],
     year: message.issued?.["date-parts"]?.[0]?.[0],
     doi: message.DOI,
+    authors: familyNames(message.author),
   };
 }
 
@@ -38,7 +39,7 @@ export async function verifyByTitle(
   title: string,
   contactEmail?: string
 ): Promise<CrossrefVerification[]> {
-  const params = new URLSearchParams({ "query.bibliographic": title, rows: "3" });
+  const params = new URLSearchParams({ "query.bibliographic": title, rows: "5" });
   const res = await fetch(`${CROSSREF_BASE}?${params.toString()}`, {
     headers: {
       Accept: "application/json",
@@ -55,5 +56,14 @@ export async function verifyByTitle(
     journal: item["container-title"]?.[0],
     year: item.issued?.["date-parts"]?.[0]?.[0],
     doi: item.DOI,
+    authors: familyNames(item.author),
   }));
+}
+
+function familyNames(authors: unknown): string[] | undefined {
+  if (!Array.isArray(authors)) return undefined;
+  const names = authors
+    .map((a: any) => (typeof a?.family === "string" ? a.family : typeof a?.name === "string" ? a.name : null))
+    .filter((n): n is string => Boolean(n));
+  return names.length ? names : undefined;
 }

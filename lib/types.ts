@@ -195,8 +195,36 @@ export interface CrossrefVerification {
   journal?: string;
   year?: number;
   doi?: string;
+  // Family names, in order, so the first author can be checked.
+  authors?: string[];
+}
+
+// How a pasted reference compares with a Crossref record (lib/verify/compare.ts).
+export type VerifyVerdict =
+  | "match"
+  | "match-with-differences"
+  | "possible-match"
+  | "no-match"
+  | "doi-mismatch";
+
+export interface VerifyDifference {
+  field: "year" | "first author";
+  pasted: string;
+  record: string;
+}
+
+export interface VerifyAssessment {
+  verdict: VerifyVerdict;
+  similarity: number;
+  differences: VerifyDifference[];
 }
 
 export type VerifyResponse =
-  | ({ method: "doi" } & CrossrefVerification)
-  | { method: "title-search"; candidates: CrossrefVerification[] };
+  | ({ method: "doi"; assessment?: VerifyAssessment } & CrossrefVerification)
+  | {
+      method: "title-search";
+      candidates: CrossrefVerification[];
+      // Index of the candidate the verdict is about, or null when none matched.
+      best?: number | null;
+      assessment?: VerifyAssessment;
+    };

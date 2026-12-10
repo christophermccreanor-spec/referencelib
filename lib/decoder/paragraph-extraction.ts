@@ -80,15 +80,15 @@ export function extractParagraphPhrases(paragraph: string): ParagraphPhrase[] {
   // Citations like "(Edmondson, 1999)" are metadata, not topic.
   const cleaned = paragraph
     .replace(/\([^)]*\d{4}[^)]*\)/g, " ")
-    .replace(/[’']s\b/g, "")
+    .replace(/[\u2019']s\b/g, "")
     // Clause punctuation ends a phrase: "...in teams. Line managers..."
     // must not become "teams line managers".
-    .replace(/[.,;:!?()[\]"“”]/g, " | ")
+    .replace(/[.,;:!?()[\]"\u201c\u201d]/g, " | ")
     .toLowerCase();
 
   const tokens = cleaned
     .split(/\s+/)
-    .map((t) => (t === "|" ? "|" : t.replace(/[^a-zà-ɏ-]/g, "")))
+    .map((t) => (t === "|" ? "|" : t.replace(/[^a-z\u00e0-\u024f-]/g, "")))
     .filter(Boolean);
 
   const phrases: ParagraphPhrase[] = [];

@@ -18,6 +18,7 @@ import {
   REFERENCING_STYLE_LABELS,
   ReferencingStyle,
   SavedReference,
+  VerifyAssessment,
   VerifyResponse,
 } from "@/lib/types";
 import { evidenceCardToCitationRecord } from "@/lib/citation/csl/adapter";
@@ -577,14 +578,15 @@ export default function Page() {
           )}
 
           {view === "verify" && verifyResult && (
-            <section className="panel">
+            <section className="panel" aria-live="polite">
               <h2 className="text-base font-medium">Verification result</h2>
               {verifyResult.method === "doi" && (
                 verifyResult.found ? (
                   <div className="grid gap-1.5">
-                    <span className="badge">Confirmed in Crossref</span>
+                    <VerifyVerdictBanner assessment={verifyResult.assessment} viaDoi />
                     <div className="text-sm font-medium">{verifyResult.title ?? "Untitled"}</div>
                     <div className="text-xs text-neutral-500">
+                      {verifyResult.authors?.length ? `${formatAuthorList(verifyResult.authors)} · ` : ""}
                       {verifyResult.journal ?? "Journal unknown"} · {verifyResult.year ?? "n.d."}
                       {verifyResult.doi ? ` · DOI: ${verifyResult.doi}` : ""}
                     </div>
@@ -598,17 +600,27 @@ export default function Page() {
               )}
               {verifyResult.method === "title-search" && (
                 <div className="grid gap-2.5">
+                  <VerifyVerdictBanner assessment={verifyResult.assessment} />
                   <div className="text-xs text-neutral-500">
-                    No DOI was found in what you pasted, so these are the closest title matches from Crossref.
-                    A title match is lower confidence than a DOI match.
+                    No DOI was found in what you pasted, so this is based on a title search in Crossref. Adding
+                    the DOI gives the most reliable check.
                   </div>
                   {verifyResult.candidates.length === 0 && (
                     <div className="text-sm text-neutral-500">No close matches found.</div>
                   )}
-                  {verifyResult.candidates.map((c, i) => (
+                  {verifyResult.candidates.length > 0 && (
+                    <div className="text-xs font-medium text-neutral-600">
+                      {verifyResult.best == null ? "Closest records in Crossref (none is a match)" : "Records in Crossref"}
+                    </div>
+                  )}
+                  {verifyResult.candidates.slice(0, 3).map((c, i) => (
                     <div key={i} className="border-t border-neutral-200 pt-2 text-sm first:border-t-0 first:pt-0">
-                      <div className="font-medium">{c.title ?? "Untitled"}</div>
+                      <div className="font-medium">
+                        {c.title ?? "Untitled"}
+                        {verifyResult.best === i && <span className="badge ml-2">Best match</span>}
+                      </div>
                       <div className="text-xs text-neutral-500">
+                        {c.authors?.length ? `${formatAuthorList(c.authors)} · ` : ""}
                         {c.journal ?? "Journal unknown"} · {c.year ?? "n.d."}
                         {c.doi ? ` · DOI: ${c.doi}` : ""}
                       </div>
@@ -724,4 +736,76 @@ export default function Page() {
       <Footer />
     </div>
   );
+}
+
+function formatAuthorList(authors: string[]): string {
+  if (authors.length <= 2) return authors.join(" and ");
+  return `${authors[0]} et al.`;
+}
+
+// One plain-language verdict for Verify a reference (lib/verify/compare.ts).
+function VerifyVerdictBanner({ assessment, viaDoi }: { assessment?: VerifyAssessment; viaDoi?: boolean }) {
+  if (!assessment) {
+    return viaDoi ? <span className="badge">Confirmed in Crossref</span> : null;
+  }
+  const differences = assessment.differences.length > 0 && (
+    <ul className="ml-4 list-disc text-sm">
+      {assessment.differences.map((d) => (
+        <li key={d.field}>
+          The {d.field} in your reference is <strong>{d.pasted}</strong>, but the published record says{" "}
+          <strong>{d.record}</strong>.
+        </li>
+      ))}
+    </ul>
+  );
+  switch (assessment.verdict) {
+    case "match":
+      return (
+        <div className="grid gap-1 rounded-md bg-emerald-50 p-3 text-sm text-emerald-800">
+          <strong>{viaDoi ? "Confirmed in Crossref." : "Found in Crossref."}</strong>
+          <span>The details you pasted match the published record below.</span>
+        </div>
+      );
+    case "match-with-differences":
+      return (
+        <div className="grid gap-1 rounded-md bg-amber-50 p-3 text-sm text-amber-900">
+          <strong>Found, but some details don&apos;t match.</strong>
+          {differences}
+          <span>Correct your reference to match the published record below.</span>
+        </div>
+      );
+    case "possible-match":
+      return (
+        <div className="grid gap-1 rounded-md bg-amber-50 p-3 text-sm text-amber-900">
+          <strong>Possible match only.</strong>
+          <span>
+            A similar record exists, but the title is not close enough to be sure it is the same work. Check
+            it against the source you actually read.
+          </span>
+          {differences}
+        </div>
+      );
+    case "doi-mismatch":
+      return (
+        <div className="grid gap-1 rounded-md bg-red-50 p-3 text-sm text-red-800">
+          <strong>The DOI belongs to a different work.</strong>
+          <span>
+            The DOI is real, but it points to the record below, not to the work your reference describes.
+            Check the DOI against the source you read.
+          </span>
+        </div>
+      );
+    default:
+      return (
+        <div className="grid gap-1 rounded-md bg-red-50 p-3 text-sm text-red-800">
+          <strong>Not found in Crossref.</strong>
+          <span>
+            No published record matches this reference. Crossref covers most journal articles, so if this is a
+            journal article, check every detail: it may be wrong, or it may not exist (AI tools often invent
+            plausible references). Books, reports, websites and CIPD publications are often not in Crossref,
+            so for those, check the publisher&apos;s own page instead.
+          </span>
+        </div>
+      );
+  }
 }
