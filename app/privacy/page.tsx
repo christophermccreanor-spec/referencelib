@@ -22,9 +22,12 @@ export default function PrivacyPage() {
         <h2 className="text-sm font-medium">What is sent, and to whom</h2>
         <p className="text-sm text-neutral-700">
           Your search terms, pasted references and pasted paragraphs are sent to the free public sources used to
-          answer them: OpenAlex, Crossref, DOAJ, and, for the optional ISBN lookup, Google Books. ReferenceLib
-          does not keep a record of what you searched for or pasted once the response has been returned to your
-          browser.
+          answer them: OpenAlex, Crossref, DOAJ, and, for the optional ISBN lookup, Open Library. Questions and
+          passages you type into the AI reading tools (Ask this article and Describe or argue?) are sent to
+          Anthropic, the maker of the Claude AI model, together with the article being discussed, to produce the
+          answer. ReferenceLib does not keep a record of what you searched for, pasted or asked once the response
+          has been returned to your browser. To apply the daily limits on the AI tools fairly, a count of uses is
+          kept against your internet address for 24 hours, with nothing about what you asked.
         </p>
 
         <h2 className="text-sm font-medium">Error logs</h2>

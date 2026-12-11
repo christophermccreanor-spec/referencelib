@@ -11,28 +11,45 @@ export default function AiStatementPage() {
       <div className="panel mt-4">
         <h1 className="text-base font-medium">AI and technology-use statement</h1>
 
-        <h2 className="text-sm font-medium">What is live today</h2>
+        <h2 className="text-sm font-medium">Where ReferenceLib uses AI</h2>
         <p className="text-sm text-neutral-700">
-          No feature currently in ReferenceLib uses a generative language model. The question decoder matches
-          command verbs and Bloom&apos;s taxonomy stages using fixed rules, not AI. Evidence search and
-          reference verification match your question or claim against OpenAlex, Crossref and DOAJ&apos;s own
-          published metadata. Citations are produced by a deterministic citation-formatting engine (citeproc-js),
-          not generated text. Nothing you read on this site today has been written or paraphrased by a language
-          model on your behalf.
+          Three tools under each article use a language model (Claude, made by Anthropic): the AI reading card,
+          Ask this article, and Describe or argue?. Everything else works without AI. The question decoder uses
+          fixed rules. Evidence search and reference verification use the published records of OpenAlex,
+          Crossref and DOAJ. Citations come from a citation-formatting engine (citeproc-js), not from AI. More
+          like this uses OpenAlex&apos;s own list of related articles.
         </p>
 
-        <h2 className="text-sm font-medium">What is planned, not yet built</h2>
+        <h2 className="text-sm font-medium">What the AI tools are for</h2>
         <p className="text-sm text-neutral-700">
-          A future feature is planned that would use a language model for one narrow purpose: checking whether
-          a claim you have already written yourself is supported by evidence the free search has already found,
-          and stating plainly what is missing for it to meet the required academic standard. Per the
-          academic-integrity policy, it will not write or rewrite your argument, and will not be built to
-          disguise its own use.
+          They exist to help you read research and use it in your own argument, not to do that work for you.
+          The reading card is a guide to reading an article: what it asked, how, with whom, what the authors
+          found, the limitations they admit, and questions for you to answer. Ask this article is a tutor: it
+          answers from the article, shows you where to look, and asks you questions back about your claim, your
+          evidence, your reasoning, the study&apos;s context and what could challenge your point. Describe or
+          argue? tells you whether a sentence you wrote describes an article or uses it to argue.
         </p>
 
-        <p className="text-sm text-neutral-500">
-          This page will be updated if and when that feature is built, so it always reflects what the tool
-          actually does, not what is planned.
+        <h2 className="text-sm font-medium">What the AI tools will not do</h2>
+        <p className="text-sm text-neutral-700">
+          They will not write, rewrite, improve or paraphrase any part of your assignment, and they are built to
+          refuse when asked. They work only from the article in front of them: the full text when a free copy can
+          be read, otherwise the abstract, and they tell you which. AI can still make mistakes, so check
+          everything against the article itself. The article is your source, not this tool, and you should
+          never cite ReferenceLib or the AI as evidence.
+        </p>
+
+        <h2 className="text-sm font-medium">Your data</h2>
+        <p className="text-sm text-neutral-700">
+          What you type into Ask this article or Describe or argue? is sent to Anthropic to produce the answer.
+          ReferenceLib does not keep your questions or your writing, and you do not need an account. Do not paste
+          personal information, or anything from your workplace that is confidential.
+        </p>
+
+        <h2 className="text-sm font-medium">Fair use and limits</h2>
+        <p className="text-sm text-neutral-700">
+          The AI tools are free. To keep them free for everyone, each person has a daily limit, and the site has a
+          monthly limit. If a limit is reached, the AI tools pause and everything else keeps working.
         </p>
       </div>
     </div>

@@ -16,6 +16,9 @@ body {
 .btn-ghost {
   @apply border-transparent bg-transparent hover:bg-neutral-100;
 }
+.btn-active {
+  @apply border-primary bg-primary-tint text-primary-dark;
+}
 .panel {
   @apply grid gap-3 rounded-xl border border-neutral-200 bg-white p-4;
 }

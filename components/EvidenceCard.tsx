@@ -1,4 +1,6 @@
 import { EvidenceCardData } from "@/lib/types";
+import { ArticleTools, scholarUrl } from "@/components/ArticleTools";
+import { RequestCopy } from "@/components/RequestCopy";
 
 const PEER_REVIEW_LABEL: Record<EvidenceCardData["peerReview"], string> = {
   verified: "Peer reviewed, verified",
@@ -28,6 +30,9 @@ export function EvidenceCard({
   onOpen?: () => void;
 }) {
   const mustReadFirst = Boolean(locked) && !opened;
+  // No free copy (added 10 December 2026): shown below the free results with
+  // a route to the article through the author or the student's own library.
+  const paywalled = !card.fullTextUrl;
 
   return (
     <article className="grid gap-2 border-t border-neutral-200 pt-3 first:border-t-0 first:pt-0">
@@ -44,13 +49,25 @@ export function EvidenceCard({
             have no safe, working link to it (see lib/sources/openalex.ts),
             and showing the badge in that case is exactly what promised
             students a free read they then could not get. */}
-        {card.fullTextUrl && <span className="badge">Free full text</span>}
+        {card.fullTextUrl ? (
+          <span className="badge">Free full text</span>
+        ) : (
+          <span className="inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-900">
+            No free copy found
+          </span>
+        )}
         <span className="badge">{card.version.replace(/-/g, " ")}</span>
       </div>
       <div className="flex flex-wrap gap-2">
         {card.fullTextUrl && (
           <a href={card.fullTextUrl} target="_blank" rel="noreferrer" className="btn" onClick={onOpen}>
             Read free
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        )}
+        {paywalled && (
+          <a href={scholarUrl(card.title)} target="_blank" rel="noreferrer" className="btn" onClick={onOpen}>
+            Find on Google Scholar
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
         )}
@@ -61,11 +78,15 @@ export function EvidenceCard({
           Copy reference
         </button>
       </div>
+      {paywalled && <RequestCopy card={card} onUse={onOpen} />}
       {mustReadFirst && (
         <div className="text-xs text-neutral-500">
-          Open and read the free full text first. Save and copy unlock once you have.
+          {paywalled
+            ? "Get the article first, through Google Scholar, your library or its author. Save and copy unlock once you have opened one of these."
+            : "Open and read the free full text first. Save and copy unlock once you have."}
         </div>
       )}
+      <ArticleTools card={card} />
     </article>
   );
 }

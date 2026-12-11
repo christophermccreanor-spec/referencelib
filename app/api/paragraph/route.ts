@@ -4,6 +4,7 @@ import { searchOpenAlex } from "@/lib/sources/openalex";
 import { isJournalInDOAJ } from "@/lib/sources/doaj";
 import { EvidenceCardData } from "@/lib/types";
 import { effectiveSinceYear } from "@/lib/search/recency";
+import { findPaywalled } from "@/lib/search/paywalled";
 
 // Evidence my paragraph: a free, rule-based tool for the real problem
 // Christopher described from his own assessing experience. Students often
@@ -55,11 +56,15 @@ export async function POST(req: NextRequest) {
     // recency floor as Find evidence (lib/search/recency.ts), which this
     // route previously skipped, letting 2008 theses and an 1848 Lancet item
     // through.
-    const results = await searchOpenAlex(query, {
-      perPage: 15,
-      sinceYear: effectiveSinceYear(undefined),
-      contactEmail: CONTACT_EMAIL,
-    });
+    const sinceYear = effectiveSinceYear(undefined);
+    const [results, paywalled] = await Promise.all([
+      searchOpenAlex(query, {
+        perPage: 15,
+        sinceYear,
+        contactEmail: CONTACT_EMAIL,
+      }),
+      findPaywalled(query, { sinceYear, contactEmail: CONTACT_EMAIL }),
+    ]);
 
     const filtered = results.filter((r) => !r.isPreprint && r.fullTextUrl);
 
@@ -74,6 +79,7 @@ export async function POST(req: NextRequest) {
     const final = upgraded.slice(0, 10);
     return NextResponse.json({
       results: final,
+      paywalled,
       searchTerms,
       meetsTarget: final.length >= TARGET_RESULTS,
     });
