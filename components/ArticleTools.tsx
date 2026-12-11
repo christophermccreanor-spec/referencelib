@@ -33,13 +33,16 @@ const BASIS_NOTE: Record<Basis, string> = {
   abstract: "Based on the abstract only. No free full text could be read, so this cannot speak to the method, results or limitations in detail.",
 };
 
+const CORE_NOTE =
+  "Read from a free repository copy found through CORE. It may be the authors' accepted manuscript rather than the published version: check page numbers and wording against the published article before you cite.";
+
 const CHECK_TAIL =
   "AI can be wrong. Check everything against the article itself: the article is your source, not this tool.";
 
 export function ArticleTools({ card }: { card: EvidenceCardData }) {
   const [panel, setPanel] = useState<Panel>(null);
 
-  const [insights, setInsights] = useState<{ card: InsightsCard; basis: Basis } | null>(null);
+  const [insights, setInsights] = useState<{ card: InsightsCard; basis: Basis; source?: string | null; repositoryUrl?: string | null } | null>(null);
   const [insightsLoading, setInsightsLoading] = useState(false);
   const [insightsError, setInsightsError] = useState<string | null>(null);
 
@@ -49,6 +52,7 @@ export function ArticleTools({ card }: { card: EvidenceCardData }) {
   const [asking, setAsking] = useState(false);
   const [askError, setAskError] = useState<string | null>(null);
   const [askBasis, setAskBasis] = useState<Basis | null>(null);
+  const [askCore, setAskCore] = useState(false);
 
   const [related, setRelated] = useState<EvidenceCardData[] | null>(null);
   const [relatedLoading, setRelatedLoading] = useState(false);
@@ -72,7 +76,7 @@ export function ArticleTools({ card }: { card: EvidenceCardData }) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "The reading card could not be produced.");
-      setInsights({ card: data.card, basis: data.basis });
+      setInsights({ card: data.card, basis: data.basis, source: data.source, repositoryUrl: data.repositoryUrl });
     } catch (e) {
       setInsightsError(e instanceof Error ? e.message : "The reading card could not be produced.");
     } finally {
@@ -114,6 +118,7 @@ export function ArticleTools({ card }: { card: EvidenceCardData }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "No answer came back.");
       setAskBasis(data.basis === "full-text" ? "full-text" : "abstract");
+      setAskCore(data.source === "core");
       setMessages((m) => [...m, { role: "assistant", content: data.reply }]);
     } catch (e) {
       setAskError(e instanceof Error ? e.message : "No answer came back.");
@@ -137,7 +142,9 @@ export function ArticleTools({ card }: { card: EvidenceCardData }) {
           <PanelTitle tone="indigo" title="AI reading card" subtitle="A guide to reading this article closely. Not a summary to copy." />
           {insightsLoading && <Loading text="Reading the article and preparing your reading card. This can take up to 30 seconds." />}
           {insightsError && <ErrorNote text={insightsError} />}
-          {insights && <InsightsView insights={insights.card} basis={insights.basis} />}
+          {insights && (
+            <InsightsView insights={insights.card} basis={insights.basis} source={insights.source} repositoryUrl={insights.repositoryUrl} />
+          )}
         </div>
       )}
 
@@ -238,7 +245,7 @@ export function ArticleTools({ card }: { card: EvidenceCardData }) {
             )}
           </div>
           <div className="text-xs text-neutral-500">
-            {askBasis ? `${BASIS_NOTE[askBasis]} ` : ""}
+            {askBasis ? `${askCore ? CORE_NOTE : BASIS_NOTE[askBasis]} ` : ""}
             {CHECK_TAIL}
           </div>
         </div>
@@ -446,8 +453,19 @@ function VerdictView({ text }: { text: string }) {
   );
 }
 
-function InsightsView({ insights, basis }: { insights: InsightsCard; basis: Basis }) {
+function InsightsView({
+  insights,
+  basis,
+  source,
+  repositoryUrl,
+}: {
+  insights: InsightsCard;
+  basis: Basis;
+  source?: string | null;
+  repositoryUrl?: string | null;
+}) {
   const ctx = insights.context;
+  const fromCore = basis === "full-text" && source === "core";
   return (
     <div className="grid gap-3">
       <div
@@ -455,9 +473,20 @@ function InsightsView({ insights, basis }: { insights: InsightsCard; basis: Basi
           basis === "full-text" ? "bg-emerald-100 text-emerald-900" : "bg-amber-100 text-amber-900"
         }`}
       >
-        {basis === "full-text" ? "Read from the full text" : "Abstract only"}
+        {fromCore ? "Read from a repository copy" : basis === "full-text" ? "Read from the full text" : "Abstract only"}
       </div>
-      <div className="text-xs text-neutral-600">{BASIS_NOTE[basis]}</div>
+      <div className="text-xs text-neutral-600">{fromCore ? CORE_NOTE : BASIS_NOTE[basis]}</div>
+      {repositoryUrl && (
+        <a
+          className="w-fit rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-900 hover:bg-emerald-100"
+          href={repositoryUrl}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Free copy found in a university repository: open it
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      )}
 
       <Block tone="indigo" title="What the study asked">{insights.researchQuestion}</Block>
       <Block tone="indigo" title="How it was done">{insights.approach}</Block>

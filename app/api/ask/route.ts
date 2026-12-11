@@ -36,7 +36,12 @@ export async function POST(req: NextRequest) {
       // A check is a single, fresh diagnosis of the latest passage.
       messages: mode === "check" ? messages.slice(-1) : messages,
     });
-    return NextResponse.json({ reply: text || "Sorry, no answer came back. Please try again.", basis: article.basis });
+    return NextResponse.json({
+      reply: text || "Sorry, no answer came back. Please try again.",
+      basis: article.basis,
+      source: article.fullTextSource,
+      repositoryUrl: article.repositoryUrl,
+    });
   } catch (error) {
     console.error("[api/ask]", error);
     return NextResponse.json({ error: "The AI service is busy. Please try again shortly." }, { status: 502 });
