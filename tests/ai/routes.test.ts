@@ -86,6 +86,8 @@ describe("AI routes", () => {
     expect(sent.system[0].text).toMatch(/critical reading card/);
     expect(sent.system[1].text).toMatch(/\[PDF page 2\][\s\S]*single manufacturing company/);
     expect(sent.system[1].cache_control).toEqual({ type: "ephemeral" });
+    // Regression, 11 December 2026: the 5.5 models reject temperature.
+    expect(sent).not.toHaveProperty("temperature");
   });
 
   it("ask: sends the conversation to the tutor model with the tutor prompt", async () => {

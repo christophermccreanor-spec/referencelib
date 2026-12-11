@@ -21,7 +21,6 @@ interface ClaudeRequest {
   // as much (cache reads are billed at a fraction of normal input).
   article: string;
   messages: ChatMessage[];
-  temperature?: number;
 }
 
 export class ClaudeError extends Error {
@@ -44,7 +43,9 @@ export async function callClaude(req: ClaudeRequest): Promise<{ text: string; us
     body: JSON.stringify({
       model: req.model,
       max_tokens: req.maxTokens,
-      temperature: req.temperature ?? 0.3,
+      // No temperature: the Claude 5.5 models reject it as deprecated
+      // ("`temperature` is deprecated for this model"), found in the live
+      // test on 11 December 2026.
       system: [
         { type: "text", text: req.system },
         { type: "text", text: req.article, cache_control: { type: "ephemeral" } },
