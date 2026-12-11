@@ -4,6 +4,11 @@ import { recordSpend, Usage } from "@/lib/ai/budget";
 // needed. Every successful call is costed and added to the monthly total.
 
 export const INSIGHTS_MODEL = process.env.AI_INSIGHTS_MODEL || "claude-haiku-5-5";
+// The tutor moved from Sonnet 5.5 to Haiku 5.5 on 11 December 2026 after a
+// side-by-side test on the same article and questions: Haiku matched
+// Sonnet on accuracy, page references, context checks, refusing to write
+// assignment text and the Describe or argue? verdict, at about a twentieth
+// of the cost and slightly faster.
 export const ASK_MODEL = process.env.AI_ASK_MODEL || "claude-haiku-5-5";
 
 export interface ChatMessage {

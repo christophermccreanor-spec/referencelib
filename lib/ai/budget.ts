@@ -11,7 +11,8 @@ import { redis } from "@/lib/upstash";
 // the Anthropic Console (Settings > Limits), so the cap holds even if this
 // code were ever bypassed.
 
-export const MONTHLY_BUDGET_USD = Number(process.env.AI_MONTHLY_BUDGET_USD) || 25;
+// US$10 from 11 December 2026 (was 25), when the tutor moved to Haiku.
+export const MONTHLY_BUDGET_USD = Number(process.env.AI_MONTHLY_BUDGET_USD) || 10;
 
 // USD per million tokens, from platform.claude.com/docs/en/about-claude/pricing
 // (checked 10 December 2026). Update here if Anthropic changes its prices.

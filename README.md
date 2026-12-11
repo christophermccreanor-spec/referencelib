@@ -57,7 +57,7 @@ builds and deploys automatically; there is no manual deploy step.
   student's own sentence. Full text is read from the free PDF where one
   exists, otherwise the abstract, and the tool says which. Reading cards
   are cached per article for 90 days. A site-wide monthly spending cap
-  (`AI_MONTHLY_BUDGET_USD`, default US$25) and daily per-student limits
+  (`AI_MONTHLY_BUDGET_USD`, default US$10; both AI tools run on Claude Haiku 5.5) and daily per-student limits
   are enforced through Upstash. Code: `lib/ai/`, `lib/article/`,
   `app/api/{article,insights,ask}`, `components/ArticleTools.tsx`.
 - More like this: OpenAlex related works under each article, no AI.
