@@ -102,7 +102,7 @@ describe("AI routes", () => {
     const data = await res.json();
     expect(res.status).toBe(200);
     expect(data.reply).toMatch(/Does that sample match your case\?/);
-    expect(anthropicBodies[0].model).toBe("claude-sonnet-5-5");
+    expect(anthropicBodies[0].model).toBe("claude-haiku-5-5");
     expect(anthropicBodies[0].system[0].text).toMatch(/reading tutor/);
   });
 

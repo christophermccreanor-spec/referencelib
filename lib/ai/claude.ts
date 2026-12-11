@@ -4,7 +4,7 @@ import { recordSpend, Usage } from "@/lib/ai/budget";
 // needed. Every successful call is costed and added to the monthly total.
 
 export const INSIGHTS_MODEL = process.env.AI_INSIGHTS_MODEL || "claude-haiku-5-5";
-export const ASK_MODEL = process.env.AI_ASK_MODEL || "claude-sonnet-5-5";
+export const ASK_MODEL = process.env.AI_ASK_MODEL || "claude-haiku-5-5";
 
 export interface ChatMessage {
   role: "user" | "assistant";
