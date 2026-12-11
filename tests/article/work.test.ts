@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { articleForPrompt, ArticleContent, joinPages, MAX_ARTICLE_CHARS, normaliseWorkId, rebuildAbstract } from "@/lib/article/work";
+import { articleForPrompt, ArticleContent, joinPages, MAX_ARTICLE_CHARS, normaliseWorkId, pdfMatchesTitle, rebuildAbstract } from "@/lib/article/work";
 import { extractPdfPages } from "@/lib/article/pdf";
 import { requestMessage } from "@/lib/article/request";
 import { EvidenceCardData } from "@/lib/types";
@@ -62,6 +62,20 @@ describe("PDF reading", () => {
     expect(joined.truncated).toBe(true);
     expect(joined.text.length).toBeLessThanOrEqual(MAX_ARTICLE_CHARS);
     expect(joined.pages).toBe(100);
+  });
+});
+
+describe("pdfMatchesTitle", () => {
+  it("accepts a PDF whose opening pages carry the article's title", () => {
+    expect(pdfMatchesTitle(["Journal of X\nPsychological Safety and Learning Behavior in Work Teams\nAmy Edmondson"], CARD.title)).toBe(true);
+  });
+  it("regression: rejects a PDF of a different paper (11 December 2026 live test)", () => {
+    expect(
+      pdfMatchesTitle(
+        ["The Legal Philosophy of International Sanctions. Latreche, Othmane and Bellabaci. Abstract: sanctions regimes..."],
+        "A Study on Psychological Safety, Team Learning Behavior, And Its Effect on Team Performance"
+      )
+    ).toBe(false);
   });
 });
 

@@ -82,7 +82,32 @@ async function readFreePdf(work: OpenAlexWork): Promise<{ text: string; pages: n
   if (buffer.length < 1000 || String.fromCharCode(...buffer.slice(0, 4)) !== "%PDF") return null;
   const pages = await extractPdfPages(buffer).catch(() => null);
   if (!pages || pages.join("").trim().length < 2000) return null;
+  // Found in the live test on 11 December 2026: OpenAlex's free-PDF link for
+  // a psychological safety study pointed to an unrelated paper on the legal
+  // philosophy of international sanctions. A PDF whose opening pages do not
+  // contain the article's title is not used; the tools fall back to the
+  // abstract instead of describing the wrong paper.
+  if (!pdfMatchesTitle(pages, work.title ?? "")) {
+    console.warn("[article] free PDF does not match its record, using abstract", work.id, url);
+    return null;
+  }
   return joinPages(pages);
+}
+
+function titleWords(text: string): string[] {
+  return (text.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").match(/[a-z]{4,}/g) ?? []).filter(
+    (w) => !["with", "from", "their", "that", "this", "into", "among", "between", "through", "study", "role"].includes(w)
+  );
+}
+
+// True when most of the title's distinctive words appear in the first two
+// pages, where every journal article prints its title.
+export function pdfMatchesTitle(pages: string[], title: string): boolean {
+  const wanted = Array.from(new Set(titleWords(title)));
+  if (wanted.length === 0) return true;
+  const opening = new Set(titleWords(pages.slice(0, 2).join(" ")));
+  const found = wanted.filter((w) => opening.has(w)).length;
+  return found / wanted.length >= 0.7;
 }
 
 export function joinPages(pages: string[]): { text: string; pages: number; truncated: boolean } {
@@ -99,7 +124,9 @@ export function joinPages(pages: string[]): { text: string; pages: number; trunc
   return { text: text.trim(), pages: pages.length, truncated };
 }
 
-const CACHE_VERSION = "v1";
+// v2: articles cached before the PDF title check (11 December 2026) may
+// hold the text of the wrong paper.
+const CACHE_VERSION = "v2";
 
 // Cached for a week so a conversation of several questions about one article
 // fetches and reads its PDF once.
