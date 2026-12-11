@@ -21,6 +21,12 @@ interface ClaudeRequest {
   // as much (cache reads are billed at a fraction of normal input).
   article: string;
   messages: ChatMessage[];
+  // How much the model thinks before answering. The 5.5 models think by
+  // default, and thinking counts toward maxTokens (platform.claude.com,
+  // Sonnet 5.5 and Haiku 5.5 migration guides). Found in the live test on
+  // 11 December 2026: with maxTokens 2000 and no effort set, Haiku spent the
+  // whole allowance thinking and returned no text.
+  effort: "low" | "medium" | "high";
 }
 
 export class ClaudeError extends Error {
@@ -51,6 +57,7 @@ export async function callClaude(req: ClaudeRequest): Promise<{ text: string; us
         { type: "text", text: req.article, cache_control: { type: "ephemeral" } },
       ],
       messages: req.messages,
+      output_config: { effort: req.effort },
     }),
     signal: AbortSignal.timeout(50000),
   });
@@ -61,7 +68,8 @@ export async function callClaude(req: ClaudeRequest): Promise<{ text: string; us
     throw new ClaudeError(`Anthropic API error ${res.status}`, res.status);
   }
 
-  const data = (await res.json()) as { content?: { type: string; text?: string }[]; usage?: Usage };
+  const data = (await res.json()) as { content?: { type: string; text?: string }[]; usage?: Usage; stop_reason?: string };
+  if (data.stop_reason === "max_tokens") console.warn("[ai/claude] reply cut off at max_tokens", req.model);
   const usage = data.usage ?? {};
   await recordSpend(req.model, usage);
   const text = (data.content ?? [])

@@ -46,7 +46,8 @@ export async function POST(req: NextRequest) {
   try {
     const { text } = await callClaude({
       model: INSIGHTS_MODEL,
-      maxTokens: 2000,
+      maxTokens: 8000,
+      effort: "low",
       system: INSIGHTS_SYSTEM,
       article: articleForPrompt(article),
       messages: [{ role: "user", content: "Write the critical reading card for this article as JSON." }],

@@ -29,7 +29,8 @@ export async function POST(req: NextRequest) {
   try {
     const { text } = await callClaude({
       model: ASK_MODEL,
-      maxTokens: 700,
+      maxTokens: 6000,
+      effort: "low",
       system: mode === "check" ? CHECK_SYSTEM : TUTOR_SYSTEM,
       article: articleForPrompt(article),
       // A check is a single, fresh diagnosis of the latest passage.

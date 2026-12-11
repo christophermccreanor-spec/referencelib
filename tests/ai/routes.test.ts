@@ -88,6 +88,9 @@ describe("AI routes", () => {
     expect(sent.system[1].cache_control).toEqual({ type: "ephemeral" });
     // Regression, 11 December 2026: the 5.5 models reject temperature.
     expect(sent).not.toHaveProperty("temperature");
+    // Thinking counts toward max_tokens on 5.5 models: leave room and keep it light.
+    expect(sent.output_config).toEqual({ effort: "low" });
+    expect(sent.max_tokens).toBeGreaterThanOrEqual(6000);
   });
 
   it("ask: sends the conversation to the tutor model with the tutor prompt", async () => {
