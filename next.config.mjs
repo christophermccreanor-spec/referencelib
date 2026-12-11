@@ -15,6 +15,23 @@ const nextConfig = {
   experimental: {
     serverComponentsExternalPackages: ["citeproc"],
   },
+  // Standard security headers (added 11 December 2026, from the site test's
+  // security-headers check). No Content-Security-Policy yet: Next.js inline
+  // scripts would need nonces, and a wrong policy breaks the page silently.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

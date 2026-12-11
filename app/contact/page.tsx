@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export const metadata = { title: "Administrative contact — ReferenceLib" };
+export const metadata = { title: "Administrative contact · ReferenceLib" };
 
 export default function ContactPage() {
   return (
@@ -8,7 +8,7 @@ export default function ContactPage() {
       <Link href="/" className="btn btn-ghost">
         ← Back to ReferenceLib
       </Link>
-      <div className="panel mt-4">
+      <div id="main-content" tabIndex={-1} className="panel mt-4">
         <h1 className="text-base font-medium">Administrative contact</h1>
         <p className="text-sm text-neutral-700">
           ReferenceLib is built and maintained by Dr Christopher Paul Andrew McCreanor.

@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export const metadata = { title: "Pricing and free tier — ReferenceLib" };
+export const metadata = { title: "Free for every student · ReferenceLib" };
 
 export default function PricingPage() {
   return (
@@ -8,30 +8,27 @@ export default function PricingPage() {
       <Link href="/" className="btn btn-ghost">
         ← Back to ReferenceLib
       </Link>
-      <div className="panel mt-4">
-        <h1 className="text-base font-medium">Pricing and free tier</h1>
+      <div id="main-content" tabIndex={-1} className="panel mt-4">
+        <h1 className="text-base font-medium">Free for every student</h1>
 
-        <h2 className="text-sm font-medium">Right now: free, no account, during the CIPD pilot</h2>
+        <h2 className="text-sm font-medium">Free, with no account and no payment</h2>
         <p className="text-sm text-neutral-700">
-          ReferenceLib is currently in a private pilot for CIPD students. Every feature that exists today,
-          question decoding, evidence search, evidence for your paragraph, reference verification, citation
-          generation and manual source entry, is free, with no account and no payment details required. Nothing
-          you use today will ever ask you to pay during the pilot.
+          Every part of ReferenceLib is free for every student, in any subject, at any level, anywhere: question decoding, evidence search, Evidence my paragraph, the AI reading card, Ask this article, Describe or argue?, reference verification, citation formatting, manual source entry and the citation check. There is no account to create and you will never be asked for payment details.
         </p>
 
-        <h2 className="text-sm font-medium">The plan for after the pilot</h2>
+        <h2 className="text-sm font-medium">Why it is free</h2>
         <p className="text-sm text-neutral-700">
-          Question decoding, evidence search and citation generation are planned to stay free and unlimited for
-          everyone, with no account required, permanently. A future feature that uses a language model to check
-          whether a claim you have already written is supported by evidence (not yet built) is planned to be
-          the only thing gated: five free uses every rolling 30 days on a free account (email only, no payment
-          details), or unlimited use on a full membership planned at R599 a year (roughly $36). No feature that
-          is live in the tool today will be moved behind that paywall retroactively.
+          Millions of students have no access to research through a university or library, and paywalls should not decide who can learn to argue well from evidence. ReferenceLib is built to stay free so that any student can find research they are allowed to read, understand it, and use it properly.
         </p>
 
-        <p className="text-sm text-neutral-500">
-          This page describes the current plan and is updated as pricing decisions are finalised. It is not a
-          contract.
+        <h2 className="text-sm font-medium">How it is paid for</h2>
+        <p className="text-sm text-neutral-700">
+          Running the site costs money, mainly for the AI reading tools. It is funded by donations, through the Support this project link at the bottom of every page, and by clearly marked sponsor advertisements in the spaces labelled Advertisement. Sponsors never influence which research appears, how it is ranked, or what the AI tools say.
+        </p>
+
+        <h2 className="text-sm font-medium">Fair-use limits on the AI tools</h2>
+        <p className="text-sm text-neutral-700">
+          So that the AI tools stay available to everyone, each person can generate a set number of reading cards and ask a set number of tutor questions each day, and the site has a monthly limit. When a limit is reached the AI tools pause and everything else keeps working. Search, verification and referencing have no limits beyond normal fair use.
         </p>
       </div>
     </div>

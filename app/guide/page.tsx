@@ -38,7 +38,7 @@ export default function GuidePage() {
         ← Back to ReferenceLib
       </Link>
 
-      <header className="mt-4 grid gap-2 rounded-xl border border-primary/30 bg-primary-tint p-5">
+      <header id="main-content" tabIndex={-1} className="mt-4 grid gap-2 rounded-xl border border-primary/30 bg-primary-tint p-5">
         <h1 className="text-xl font-semibold text-primary-dark">Student guide</h1>
         <p className="text-sm text-neutral-800">
           ReferenceLib helps you find free, peer-reviewed research, read it properly, use it to build an argument,

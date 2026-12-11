@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export const metadata = { title: "Privacy — ReferenceLib" };
+export const metadata = { title: "Privacy · ReferenceLib" };
 
 export default function PrivacyPage() {
   return (
@@ -8,7 +8,7 @@ export default function PrivacyPage() {
       <Link href="/" className="btn btn-ghost">
         ← Back to ReferenceLib
       </Link>
-      <div className="panel mt-4">
+      <div id="main-content" tabIndex={-1} className="panel mt-4">
         <h1 className="text-base font-medium">Privacy</h1>
 
         <h2 className="text-sm font-medium">No account, no server-side storage</h2>
@@ -38,7 +38,7 @@ export default function PrivacyPage() {
 
         <p className="text-sm text-neutral-500">
           Questions about privacy can be sent to{" "}
-          <a href="mailto:christophermccreanor@gmail.com" className="text-neutral-700 hover:underline">
+          <a href="mailto:christophermccreanor@gmail.com" className="text-neutral-700 underline underline-offset-2">
             christophermccreanor@gmail.com
           </a>
           . This page is a first draft and is not a substitute for formal legal advice.
