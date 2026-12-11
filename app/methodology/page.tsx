@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export const metadata = { title: "Source and licence methodology — ReferenceLib" };
+export const metadata = { title: "Source and licence methodology · ReferenceLib" };
 
 export default function MethodologyPage() {
   return (
@@ -8,7 +8,7 @@ export default function MethodologyPage() {
       <Link href="/" className="btn btn-ghost">
         ← Back to ReferenceLib
       </Link>
-      <div className="panel mt-4">
+      <div id="main-content" tabIndex={-1} className="panel mt-4">
         <h1 className="text-base font-medium">Source and licence methodology</h1>
 
         <h2 className="text-sm font-medium">Where evidence comes from</h2>

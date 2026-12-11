@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export const metadata = { title: "AI and technology-use statement — ReferenceLib" };
+export const metadata = { title: "AI and technology-use statement · ReferenceLib" };
 
 export default function AiStatementPage() {
   return (
@@ -8,7 +8,7 @@ export default function AiStatementPage() {
       <Link href="/" className="btn btn-ghost">
         ← Back to ReferenceLib
       </Link>
-      <div className="panel mt-4">
+      <div id="main-content" tabIndex={-1} className="panel mt-4">
         <h1 className="text-base font-medium">AI and technology-use statement</h1>
 
         <h2 className="text-sm font-medium">Where ReferenceLib uses AI</h2>

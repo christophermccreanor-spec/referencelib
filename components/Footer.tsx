@@ -3,7 +3,7 @@ import Link from "next/link";
 const LINKS: { label: string; href: string }[] = [
   { label: "Student guide", href: "/guide" },
   { label: "How verification works", href: "/how-verification-works" },
-  { label: "Pricing and free tier", href: "/pricing" },
+  { label: "Free for every student", href: "/pricing" },
   { label: "Source and licence methodology", href: "/methodology" },
   { label: "Academic-integrity policy", href: "/academic-integrity" },
   { label: "AI and technology-use statement", href: "/ai-statement" },
@@ -48,7 +48,7 @@ export function Footer() {
           href="https://www.linkedin.com/in/christophermccreanor/"
           target="_blank"
           rel="noreferrer"
-          className="text-neutral-700 hover:underline"
+          className="text-neutral-700 underline underline-offset-2"
         >
           LinkedIn
           <span className="sr-only"> (opens in a new tab)</span>

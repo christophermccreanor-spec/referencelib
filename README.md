@@ -24,22 +24,29 @@ builds and deploys automatically; there is no manual deploy step.
 - Real citation formatting via citeproc-js, using the official CSL styles
   for Harvard (Cite Them Right) and APA 7th edition. These are the only
   two styles supported; MLA, Vancouver and IEEE were deliberately removed
-  to keep the citation engine fast, reliable and low-token (see
+  (their style files were deleted on 11 December 2026) to keep the
+  citation engine fast, reliable and low-token (see
   `planning/05-deployment-plan.md`, section 2, for the reasoning).
 - Manual reference entry for books (with Open Library ISBN lookup),
   websites, and government/organisational reports, all stored as CSL-JSON.
 - Local-only saved-reference list (browser local storage, no account, no
-  server-side storage).
+  server-side storage), with projects and export/import of a project's
+  references as a file to move between devices.
 - Word document export of a saved reference list (via the `docx` package),
   replacing the earlier plain-text download.
-- Eight real footer pages: how verification works, pricing, methodology,
-  academic integrity, AI statement, privacy, terms, and contact. Four of
-  these (academic integrity, AI statement, privacy, terms) carry a visible
-  "first draft, pending review" badge until Christopher signs off on the
-  wording.
-- Footer links to Buy Me a Coffee (buymeacoffee.com/christopheu3) and the
-  Lovable funding page, plus a credit line for Dr Christopher Paul Andrew
-  McCreanor with an active LinkedIn link.
+- A full student guide at `/guide` (every tool, step by step, with the
+  exact on-screen labels), linked from the home page, footer and welcome
+  pop-up. Update it whenever a button or tab is renamed.
+- Nine footer pages: student guide, how verification works, free for
+  every student (`/pricing`), methodology, academic integrity, AI
+  statement, privacy, terms, and contact.
+- Footer link to Buy Me a Coffee (buymeacoffee.com/christopheu3), plus a
+  credit line for Dr Christopher Paul Andrew McCreanor with an active
+  LinkedIn link.
+- CORE (core.ac.uk) repository copies as a second route to full text,
+  checked against the article title and cached for 30 days.
+- Security headers (`next.config.mjs`), and `robots.txt` and
+  `sitemap.xml` that follow `NEXT_PUBLIC_PILOT_MODE`.
 - AI reading tools under every article (added 10 December 2026), built so
   students engage with research instead of being handed answers: an AI
   reading card (what the study asked, how, with whom, findings, the
@@ -58,16 +65,18 @@ builds and deploys automatically; there is no manual deploy step.
   found", with "Request a copy from the author" (a prewritten request and a
   link to the article page) and a Google Scholar link for students with a
   library login.
-- A stubbed Paystack checkout route for a future paid membership tier, not
-  yet activated.
 
-## What is not built yet
+## Free for every student
 
-- Any account or authentication system. Saved references are local to the
-  browser; a lightweight export/import file is the planned way to move a
-  reference list between devices, not yet built.
-- The R599/year Paystack plan itself (code is stubbed, no live plan code
-  configured).
+ReferenceLib is free for every student, permanently, with no account and
+no payment. It is funded by donations and clearly marked sponsor
+advertisements. The earlier plan for a paid membership and its Paystack
+checkout stub were removed on 11 December 2026.
+
+## What is not built
+
+- Any account or authentication system, by design: saved references stay
+  in the student's browser and move between devices by export and import.
 
 ## Setup
 
@@ -86,11 +95,8 @@ Fill in `.env.local`:
   retired its free mailto-only "polite pool". Without this key, evidence
   search shares a $0.10/day budget across every visitor. Free, 30-second
   signup at openalex.org, then copy the key from openalex.org/settings/api.
-- `CORE_API_KEY` — optional, only needed if the CORE supplementary source
-  is switched on. Register free at core.ac.uk.
-- `PAYSTACK_SECRET_KEY` and `NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY` — from your
-  Paystack dashboard. Needed only once a paid membership tier is switched
-  on.
+- `CORE_API_KEY` — optional. CORE works without it at 10 requests a
+  minute; a free key from core.ac.uk/services/api raises the limit.
 - `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` — rate limiting and
   caching. Not required for local development, but required in production
   for the AI tools, which stay off without them because the monthly cap is

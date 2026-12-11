@@ -76,7 +76,7 @@ export function SavedReferencePanel({
 
   return (
     <aside className="grid gap-3">
-      <section className="panel">
+      <section id="my-references" className="panel scroll-mt-4">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-medium">My references</h2>
           <span className="badge">{refs.length} saved</span>

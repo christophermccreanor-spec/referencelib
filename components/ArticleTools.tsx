@@ -502,7 +502,7 @@ function InsightsView({
           ].map(([k, v]) => (
             <div key={k} className="rounded-lg border border-sky-200 bg-white p-2">
               <div className="text-[11px] font-semibold uppercase tracking-wide text-sky-700">{k}</div>
-              <div className={v === "Not stated" ? "text-neutral-400" : ""}>{v}</div>
+              <div className={v === "Not stated" ? "italic text-neutral-500" : ""}>{v}</div>
             </div>
           ))}
         </div>
