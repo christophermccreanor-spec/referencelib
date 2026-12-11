@@ -16,7 +16,7 @@ export function Header({ savedCount }: { savedCount: number }) {
       <div className="flex items-center gap-2">
         <button className="btn btn-ghost">Saved {savedCount}</button>
         {PILOT_MODE ? (
-          <span className="badge">Private pilot · free for all CIPD students</span>
+          <span className="badge">Free for every student</span>
         ) : (
           <>
             <button className="btn">Free account</button>

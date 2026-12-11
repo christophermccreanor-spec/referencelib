@@ -36,7 +36,7 @@ export function WelcomeTour({ onClose }: { onClose: () => void }) {
             How ReferenceLib works
           </h2>
           <div className="text-xs text-neutral-500">
-            Four steps, no account needed. Takes about a minute to try.
+            Four steps, no account needed, free for every student.
           </div>
         </div>
 
@@ -74,8 +74,9 @@ export function WelcomeTour({ onClose }: { onClose: () => void }) {
               3
             </span>
             <span>
-              <strong>Read and save.</strong> Open a source and read it before you can save or copy its
-              citation, that is deliberate: this finds candidates for you, it does not do the reading for you.
+              <strong>Read, question and save.</strong> Read free opens the article. Under each one, the AI
+              reading card shows you where the evidence is and asks you questions, and Ask this article is a
+              tutor that tests your argument. Neither writes for you: the article is your source.
             </span>
           </li>
           <li className="flex gap-2.5">
@@ -98,7 +99,10 @@ export function WelcomeTour({ onClose }: { onClose: () => void }) {
           assignment text.
         </div>
 
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <a href="/guide" className="text-sm font-medium text-primary-dark hover:underline">
+            Read the full student guide
+          </a>
           <button className="btn btn-primary" onClick={onClose}>
             Got it, let&apos;s start
           </button>

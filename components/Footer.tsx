@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 const LINKS: { label: string; href: string }[] = [
+  { label: "Student guide", href: "/guide" },
   { label: "How verification works", href: "/how-verification-works" },
   { label: "Pricing and free tier", href: "/pricing" },
   { label: "Source and licence methodology", href: "/methodology" },

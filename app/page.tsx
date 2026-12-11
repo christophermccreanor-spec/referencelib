@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useEffect, useState } from "react";
 import { Header } from "@/components/Header";
 import { ToolTabs, ToolView } from "@/components/ToolTabs";
@@ -378,9 +380,10 @@ export default function Page() {
     <div>
       <Header savedCount={savedRefs.length} />
       <p className="mb-2 max-w-2xl text-sm text-neutral-700">
-        Free evidence search and Harvard/APA referencing built for CIPD assignments, so you spend less time
-        chasing paywalled journals and more time writing. Evidence is sourced live from OpenAlex, Crossref
-        and DOAJ: open-access, peer-reviewed literature only.
+        Free evidence search and Harvard/APA referencing for every student, in any subject, so you spend less
+        time chasing paywalled journals and more time thinking and writing. Evidence comes live from OpenAlex,
+        Crossref, DOAJ and CORE, and the AI reading tools help you read it critically and build your own
+        argument.
       </p>
       <button
         className="mb-4 text-xs font-medium text-primary-dark underline-offset-2 hover:underline"
@@ -388,6 +391,10 @@ export default function Page() {
       >
         How this works
       </button>
+      <span className="mx-2 text-xs text-neutral-400" aria-hidden="true">·</span>
+      <Link href="/guide" className="mb-4 text-xs font-medium text-primary-dark underline-offset-2 hover:underline">
+        Full student guide
+      </Link>
       <ToolTabs active={view} onChange={switchView} />
       <ProgressStrip activeIndex={savedRefs.length > 0 ? 3 : stepIndex} />
 

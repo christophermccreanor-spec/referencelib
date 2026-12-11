@@ -20,6 +20,8 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({
     id,
     basis: article.basis,
+    source: article.fullTextSource,
+    repositoryUrl: article.repositoryUrl,
     pageCount: article.pageCount,
     truncated: article.truncated,
     aiState: await budgetState(),

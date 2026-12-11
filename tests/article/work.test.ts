@@ -80,12 +80,17 @@ describe("pdfMatchesTitle", () => {
 });
 
 describe("articleForPrompt", () => {
-  const base: ArticleContent = { card: CARD, abstract: "An abstract about teams.", fullText: null, basis: "abstract", pageCount: null, truncated: false, relatedIds: [] };
+  const base: ArticleContent = { card: CARD, abstract: "An abstract about teams.", fullText: null, basis: "abstract", fullTextSource: null, repositoryUrl: null, hasPageNumbers: false, pageCount: null, truncated: false, relatedIds: [] };
   it("tells the AI plainly when it only has the abstract", () => {
     expect(articleForPrompt(base)).toMatch(/ONLY THE ABSTRACT/);
   });
   it("tells the AI when it has the full text", () => {
-    expect(articleForPrompt({ ...base, basis: "full-text", fullText: "[PDF page 1]\nText" })).toMatch(/FULL TEXT/);
+    expect(articleForPrompt({ ...base, basis: "full-text", fullText: "[PDF page 1]\nText", fullTextSource: "openalex", hasPageNumbers: true })).toMatch(/FULL TEXT, read from the free PDF/);
+  });
+  it("tells the AI a CORE copy may be a manuscript, and to cite sections when there are no page markers", () => {
+    const prompt = articleForPrompt({ ...base, basis: "full-text", fullText: "Text", fullTextSource: "core", hasPageNumbers: false });
+    expect(prompt).toMatch(/repository copy found through CORE/);
+    expect(prompt).toMatch(/never to page numbers/);
   });
 });
 

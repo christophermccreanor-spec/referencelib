@@ -2,6 +2,7 @@ import { EvidenceCardData } from "@/lib/types";
 import { OpenAlexWork, selectFullTextUrl, toEvidenceCard } from "@/lib/sources/openalex";
 import { getCached, setCached } from "@/lib/upstash";
 import { extractPdfPages } from "@/lib/article/pdf";
+import { findCoreCopy } from "@/lib/sources/core";
 
 // Everything the AI reading tools need about one article, loaded on the
 // server from OpenAlex by the article's OpenAlex ID. The browser only ever
@@ -24,6 +25,14 @@ export interface ArticleContent {
   // be read.
   fullText: string | null;
   basis: ArticleBasis;
+  // Where the full text came from: the free copy OpenAlex lists, or a
+  // repository copy found through CORE (null when only the abstract).
+  fullTextSource: "openalex" | "core" | null;
+  // CORE's page for a repository copy, shown to students: for a paywalled
+  // article this is a free, legal way to read it.
+  repositoryUrl: string | null;
+  // False when the text has no [PDF page N] markers (CORE's own text).
+  hasPageNumbers: boolean;
   pageCount: number | null;
   truncated: boolean;
   relatedIds: string[];
@@ -126,7 +135,7 @@ export function joinPages(pages: string[]): { text: string; pages: number; trunc
 
 // v2: articles cached before the PDF title check (11 December 2026) may
 // hold the text of the wrong paper.
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3"; // v3: CORE fallback and source fields (11 December 2026)
 
 // Cached for a week so a conversation of several questions about one article
 // fetches and reads its PDF once.
@@ -139,13 +148,39 @@ export async function loadArticle(id: string): Promise<ArticleContent | null> {
   if (!work || !work.title) return null;
 
   const abstract = rebuildAbstract(work.abstract_inverted_index);
-  const pdf = await readFreePdf(work).catch(() => null);
+  let pdf = await readFreePdf(work).catch(() => null);
+  let source: ArticleContent["fullTextSource"] = pdf ? "openalex" : null;
+  let repositoryUrl: string | null = null;
+  let hasPageNumbers = Boolean(pdf);
+
+  // Second route: a repository copy through CORE, for articles whose listed
+  // free copy is missing, blocked or the wrong paper.
+  const doi = work.doi ? work.doi.replace("https://doi.org/", "") : null;
+  if (!pdf && doi) {
+    const copy = await findCoreCopy(doi, (pages) => pdfMatchesTitle(pages, work.title ?? "")).catch(() => null);
+    if (copy) {
+      repositoryUrl = copy.url || null;
+      source = "core";
+      if (copy.pages) {
+        pdf = joinPages(copy.pages);
+        hasPageNumbers = true;
+      } else if (copy.plainText) {
+        const text = copy.plainText.slice(0, MAX_ARTICLE_CHARS);
+        pdf = { text, pages: 0, truncated: copy.plainText.length > MAX_ARTICLE_CHARS };
+        hasPageNumbers = false;
+      }
+    }
+  }
+
   const content: ArticleContent = {
     card: toEvidenceCard(work),
     abstract,
     fullText: pdf?.text ?? null,
     basis: pdf ? "full-text" : abstract ? "abstract" : "none",
-    pageCount: pdf?.pages ?? null,
+    fullTextSource: source,
+    repositoryUrl,
+    hasPageNumbers,
+    pageCount: pdf?.pages || null,
     truncated: pdf?.truncated ?? false,
     relatedIds: (work.related_works ?? []).map((r) => normaliseWorkId(r)).filter((r): r is string => Boolean(r)),
   };
@@ -187,7 +222,12 @@ export function articleForPrompt(a: ArticleContent): string {
     .filter(Boolean)
     .join("\n");
   if (a.basis === "full-text") {
-    return `${head}\n\nYou have the FULL TEXT, read from the free PDF.${
+    const where =
+      a.fullTextSource === "core" ? "a repository copy found through CORE (it may be the authors' accepted manuscript, not the final published version)" : "the free PDF";
+    const pagesNote = a.hasPageNumbers
+      ? ""
+      : " This text has no page markers: refer to sections (for example Method, Results, Limitations), never to page numbers.";
+    return `${head}\n\nYou have the FULL TEXT, read from ${where}.${pagesNote}${
       a.truncated ? " It was long, so it is cut off near the end." : ""
     }\n\n${a.abstract ? `Abstract:\n${a.abstract}\n\n` : ""}Full text:\n${a.fullText}`;
   }

@@ -16,9 +16,11 @@ export default function MethodologyPage() {
           ReferenceLib searches and verifies against free, official, public APIs only. It does not scrape
           websites and does not bypass any paywall. The sources in use are: OpenAlex, for scholarly search,
           metadata and open-access locations; Crossref, for DOI and bibliographic verification; DOAJ, the
-          Directory of Open Access Journals, for journal-level peer-review confirmation; and Google Books, for
-          the optional ISBN lookup when manually citing a book. All four are free and openly licensed for this
-          kind of use.
+          Directory of Open Access Journals, for journal-level peer-review confirmation; CORE, for free
+          repository copies of articles whose publisher copy cannot be read; and Open Library, for the optional
+          ISBN lookup when manually citing a book. All five are free and openly licensed for this kind of use.
+          The AI reading tools use Claude, made by Anthropic, and work only from the article in question: see
+          the AI and technology-use statement.
         </p>
 
         <h2 className="text-sm font-medium">How citations are formatted</h2>

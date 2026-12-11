@@ -10,6 +10,9 @@ export const maxDuration = 60;
 interface InsightsPayload {
   card: InsightsCard;
   basis: "full-text" | "abstract";
+  // "core" when the text came from a repository copy found through CORE.
+  source?: "openalex" | "core" | null;
+  repositoryUrl?: string | null;
   generatedAt: string;
 }
 
@@ -57,7 +60,13 @@ export async function POST(req: NextRequest) {
       console.error("[api/insights] unparseable reply", text.slice(0, 300));
       return NextResponse.json({ error: "The reading card could not be produced this time. Please try again." }, { status: 502 });
     }
-    const payload: InsightsPayload = { card, basis: article.basis, generatedAt: new Date().toISOString() };
+    const payload: InsightsPayload = {
+      card,
+      basis: article.basis,
+      source: article.fullTextSource,
+      repositoryUrl: article.repositoryUrl,
+      generatedAt: new Date().toISOString(),
+    };
     await setCached(cacheKey, payload, NINETY_DAYS);
     return NextResponse.json(payload);
   } catch (error) {
