@@ -16,7 +16,6 @@ export const metadata: Metadata = {
   title: "ReferenceLib · free peer-reviewed evidence, critical reading and referencing",
   description: DESCRIPTION,
   robots: PILOT_MODE ? { index: false, follow: false } : { index: true, follow: true },
-  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     url: SITE_URL,
