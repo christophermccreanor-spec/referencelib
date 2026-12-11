@@ -289,3 +289,15 @@ test.describe("AI reading tools", () => {
     await expect(page.getByLabel("Request message")).toHaveValue(/Dear Amy C\. Edmondson,/);
   });
 });
+
+test.describe("Student guide", () => {
+  test("is linked from the home page and covers every tool", async ({ page }) => {
+    await page.addInitScript(() => window.localStorage.setItem("referencelib:seen-intro", "1"));
+    await page.goto("/");
+    await page.getByRole("link", { name: "Full student guide" }).click();
+    await expect(page.getByRole("heading", { name: "Student guide", level: 1 })).toBeVisible();
+    for (const section of ["5. The AI reading card", "6. Ask this article", "7. Describe or argue?", "From describing to arguing"]) {
+      await expect(page.getByRole("heading", { name: section })).toBeVisible();
+    }
+  });
+});
