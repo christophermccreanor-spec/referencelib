@@ -42,6 +42,36 @@ test.describe("Find evidence flow", () => {
   test.beforeEach(async ({ page }) => skipWelcomeTour(page));
 
   test("decodes a question and returns evidence", async ({ page }) => {
+    // The search answer is recorded, not live (11 December 2026): GitHub's
+    // runners call OpenAlex without the site's API key, and the test failed
+    // whenever OpenAlex rate-limited (429) or was briefly down (503), which
+    // says nothing about this code. Decoding still runs for real.
+    await page.route("**/api/search", (route) =>
+      route.fulfill({
+        json: {
+          query: "organisational culture employee wellbeing",
+          paywalled: [],
+          results: [
+            {
+              id: "https://openalex.org/W1",
+              title: "Organisational culture and employee wellbeing",
+              authors: ["A. Author"],
+              year: 2024,
+              journal: "Journal of Workplace Studies",
+              doi: "10.1234/w1",
+              sourceType: "journal",
+              peerReview: "verified",
+              openAccess: "open",
+              version: "version-of-record",
+              fullTextUrl: "https://example.org/w1.pdf",
+              linkCheckedAt: "2026-12-11T00:00:00Z",
+              method: null,
+              isPreprint: false,
+            },
+          ],
+        },
+      })
+    );
     await page.goto("/");
 
     await page.getByRole("button", { name: "Decode question" }).click();
